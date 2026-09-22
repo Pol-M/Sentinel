@@ -419,3 +419,231 @@ either automatically as a side effect of other tasks.
 
 **Follow-ups:**
 - None.
+
+---
+
+## 2026-09-01 — Introduction chapter restructured (figures, problem area, narrowing)
+
+**Summary:**
+- Fixed excessive vertical gap after Figure~1.1 by reducing `\intextsep`
+  locally and cancelling the bottom float padding.
+- Shortened Figure~1.1 and Figure~1.2 captions; removed inline web links.
+  Added bibliography entries for the three introduction images and a
+  cross-reference to `\cref{ch:references}` with `\cite{...}`.
+- Moved the human-belayer risk / automation motivation paragraph from
+  Background into Problem Area.
+- Rewrote Narrowing as a scope-reduction section (discipline, environment,
+  hardware, maturity) and removed leftover objective-style enumerate items.
+- Added `\label{ch:references}` to the bibliography chapter in
+  `MasterThesis_PolMasFillat.tex`.
+
+**Rationale:**
+User-requested editorial pass: clearer section roles (background vs problem
+vs narrowing), shorter figure captions with sources in the references
+chapter, and removal of the visual gap after the first figure.
+
+**Follow-ups:**
+- Verify the exact source URL and licence for the Adam Ondra photograph
+  (`img_adam_ondra_dawn_wall` in `references.bib`) before final submission.
+- Recompile the thesis PDF to confirm the Figure~1.1 spacing fix is
+  satisfactory in the rendered output.
+
+---
+
+## 2026-09-01 (2) — Introduction figures and references line fixed
+
+**Summary:**
+- Restored Figure~1.2 as two subfigures with individual subcaptions.
+- Replaced the negative float-padding hack after Figure~1.1 with a small
+  positive `\vspace{0.4\baselineskip}`.
+- Fixed the broken post-figure reference line: removed inline `\cite{...}`
+  (which rendered as raw keys) and replaced `\cref{ch:references}` (which
+  rendered as `??` on an unnumbered chapter) with
+  `\hyperref[ch:references]{References}`.
+- Added `\phantomsection` before the bibliography chapter label and
+  `\nocite{...}` so the three image-source entries appear in References
+  without inline numeric citations.
+
+**Rationale:**
+User-reported PDF issues after recompile: `??` cross-reference and raw
+citation keys in the image-sources sentence.
+
+**Follow-ups:**
+- Recompile with `pdflatex` → `biber` → `pdflatex` ×2 so the three
+  `\nocite` entries render in the References chapter.
+
+---
+
+## 2026-09-01 (3) — Objectives restored; Narrowing rewritten
+
+**Summary:**
+- Restored `Principal Objectives` and `Secondary Objectives` sections as
+  they were before the earlier restructuring.
+- Rewrote `Narrowing` to state problem boundary conditions (climbing
+  context, environment, rope assumptions, solution maturity) linked to
+  Problem Area, without repeating objective items.
+- Updated Report Structure wording to mention narrowing and objectives
+  again.
+
+**Rationale:**
+User clarification: narrowing and objectives are distinct sections and
+both should be present.
+
+**Follow-ups:**
+- None.
+
+---
+
+## 2026-09-01 (4) — Contributions section rewritten in past tense
+
+**Summary:**
+- Changed the Contributions section opening from ``is expected to
+  contribute'' to ``contributes the following''.
+- Adjusted the prototype contribution item to past tense
+  (``demonstrated'' rather than ``demonstrating that'').
+
+**Rationale:**
+User request to frame contributions as completed work, not future
+expectations.
+
+**Follow-ups:**
+- None.
+
+---
+
+## 2026-09-01 (5) — Report Structure section reformatted
+
+**Summary:**
+- Replaced the single dense paragraph in Report Structure with a short
+  intro and a numbered chapter-by-chapter list using `enumerate`.
+
+**Rationale:**
+User request for a more readable Report Structure section.
+
+**Follow-ups:**
+- None.
+
+---
+
+## 2026-09-01 (6) — LaTeX Workshop root-file and build configuration
+
+**Summary:**
+- Fixed `% !TEX root` in `chapters/01_introduction.tex` (was pointing to
+  non-existent `MasterThesis_Poster.tex`; now points to
+  `MasterThesis_PolMasFillat.tex`).
+- Added `% !TEX root` magic comments to all other chapter files and to
+  `01_Project_Proposal.tex`.
+- Fixed missing figure in project proposal by pointing to the shared
+  `Master Thesis/figures/` directory.
+- Added `.vscode/settings.json` with LaTeX Workshop auto-build on save,
+  subfile root detection, and a `latexmk (biber)` recipe for the thesis
+  bibliography.
+
+**Rationale:**
+LaTeX Workshop was compiling the wrong document (`01_Project_Proposal.tex`)
+when editing chapter files, because the root magic comment was broken and
+the project proposal lacked its own `figures/` folder. This caused a
+missing-image error and made chapter edits appear not to rebuild the thesis.
+
+**Follow-ups:**
+- Reload the VS Code/Cursor window after pulling these changes so the new
+  `.vscode/settings.json` is picked up.
+
+---
+
+## 2026-09-02 — Background expanded with ABD technical review
+
+**Summary:**
+- Added `\subsection{Assisted Braking Devices}` to
+  `chapters/01_introduction.tex` with technical reviews of the Petzl
+  GriGri (cam-assisted), Wild Country Revo (centrifugal/inertia), and
+  Mammut Smart 2.0 (geometric/passive), each with a `[htbp]` figure and
+  `\cite{...}` reference.
+- Added closing paragraph justifying Sentinel's GriGri-inspired cam
+  mechanism as the mechanical baseline.
+- Added BibTeX entries `wild_country_revo` and `mammut_smart_2` to
+  `references.bib` (existing `grabcad_petzl_grigri` retained for GriGri
+  CAD model).
+
+**Rationale:**
+User-requested expansion of the Background section to situate Sentinel
+relative to existing commercial assisted-braking devices and to document
+the mechanical design choice.
+
+**Follow-ups:**
+- Ensure figure assets exist locally under `Master Thesis/figures/`:
+  `petzl_grigri_reference.png`, `wild_country_revo.png`,
+  `mammut_smart_2.png` (the latter two filenames assumed; rename in
+  `.tex` if local files differ).
+- Recompile with `latexmk` / `biber` so new citations resolve.
+
+---
+
+## 2026-09-02 (2) — Background rewritten as continuous belay-device narrative
+
+**Summary:**
+- Removed the `Assisted Braking Devices` subsection and rewrote Background
+  as flowing prose: figure-eight descenders (CAMP Otto), manual devices
+  (Petzl Reverso), then ABDs split into geometric (Mammut Smart~2.0) and
+  active/moving-parts (GriGri + Revo subfigures), ending with the GriGri
+  baseline justification.
+- Added BibTeX entries `camp_otto` and `petzl_reverso`.
+- Integrated user-supplied figure filenames: `CAMPOtto.jpg`,
+  `PetzlReverso.jpeg`, `MammutSmart2.0.png`, `WildCountryRevo.jpg`, and
+  `petzl_grigri_reference.png`.
+
+**Rationale:**
+User request for natural continuity in Background rather than a formal
+subsection structure, covering the full spectrum of belay devices before
+motivating the GriGri-inspired Sentinel design.
+
+**Follow-ups:**
+- None.
+
+---
+
+## 2026-09-02 (3) — Chapter 7 Test 1 structure (weight hanging)
+
+**Summary:**
+- Replaced the Chapter~7 placeholder with a first test scaffold:
+  `\section{Test 1: Weight Hanging}` containing subsections
+  Introduction, Methods, Materials, Results (blank), and Discussion
+  (blank).
+- Describes a bench-top weight-release test to verify brake engagement
+  and measure reaction time.
+
+**Rationale:**
+User request to build the testing chapter structure before filling in
+measured results and analysis.
+
+**Follow-ups:**
+- Populate Results and Discussion once bench-top trials are run.
+- Refine mass, drop height, and timing method when the test rig is built.
+
+---
+
+## 2026-09-22 — `.gitignore` cleanup; figures and shared IDE settings tracked
+
+**Summary:**
+- Rewrote `.gitignore` to keep only important excludes: PlatformIO
+  (`.pio/`, `build/`, object files), OS/editor noise, LaTeX auxiliaries,
+  `*-SAVE-ERROR` crash leftovers, and third-party `CAD/petzl_grigri/`.
+- Stopped ignoring thesis figure assets (`docs/**/figures/`) so images
+  (~11 MB) are versioned with the `.tex` sources; compiled PDFs remain
+  tracked.
+- Track shared Cursor/VS Code files (`.vscode/settings.json`,
+  `.vscode/extensions.json`); keep machine-local IDE files ignored.
+- Removed tracked junk
+  `MasterThesis_PolMasFillat.bbl-SAVE-ERROR` from the repository.
+- Own CAD (`CAD/Sentinel.SLDPRT`) stays tracked; GrabCAD reference stays
+  local-only.
+
+**Rationale:**
+User decisions: keep figures and PDFs on GitHub for now (trim later if
+the repo grows), preserve the CAD split, share LaTeX/PlatformIO IDE
+settings, and drop accidental LaTeX error artifacts from remote history
+going forward.
+
+**Follow-ups:**
+- Revisit ignoring large binaries (figures / CAD) if the repo approaches
+  ~1 GB or clone times become painful.
