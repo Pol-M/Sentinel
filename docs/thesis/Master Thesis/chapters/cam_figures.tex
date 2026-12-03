@@ -1,0 +1,71 @@
+% cam_figures.tex
+% TikZ figures of the cam servo calculation (alpha, theta, beta).
+% Requires \usepackage{tikz} in the document that uses it.
+% Usage:  \input{cam_figures}   then   \figalpha   \figtheta   \figbeta
+%
+% Orientation switches (change the number and recompile):
+%   \wheelsign =  1 : wheel on the left of the free rope (default)
+%   \wheelsign = -1 : mirrored wheel
+%   \camsign   = -1 : cam face runs from top right to bottom left (default)
+%   \camsign   =  1 : mirrored cam
+\newcommand{\wheelsign}{1}
+\newcommand{\camsign}{1}
+
+% (a) V-groove angle alpha
+\newcommand{\figalpha}{%
+\begin{tikzpicture}[scale=0.95,>=stealth]
+  \fill[gray!25] (-1.7,2.772)--(-1.148,2.772)--(0,0)--(1.148,2.772)--(1.7,2.772)--(1.7,-0.6)--(-1.7,-0.6)--cycle;
+  \draw[thick] (-1.148,2.772)--(0,0)--(1.148,2.772);
+  \draw[orange!80!black,fill=orange!35,thick] (0,1.307) circle (0.5);
+  \draw (112.5:2.0) arc (112.5:67.5:2.0);
+  \node at (0,2.45) {\small $\alpha$};
+\end{tikzpicture}}
+
+% (b) Wrap angle theta (rope runs under the wheel)
+\newcommand{\figtheta}{%
+\begin{tikzpicture}[scale=0.95,xscale=\wheelsign,>=stealth]
+  \draw[fill=gray!25,thick] (0,0) circle (1.1);
+  \draw[orange!80!black,line width=2.2pt] (180:1.1) arc (180:340:1.1);
+  \draw[orange!80!black,line width=2.2pt] (-1.1,0)--(-1.1,0.8);
+  \draw[->,thick] (-1.1,0.85)--(-1.1,1.4);
+  \node[above] at (-1.1,1.4) {\small $W$};
+  \draw[orange!80!black,line width=2.2pt] (1.034,-0.376)--(1.30,0.35);
+  \draw[->,thick] (1.30,0.35)--(1.51,0.94);
+  \node[above] at (1.51,0.94) {\small $T_c$};
+  \draw[dashed] (0,0)--(-1.1,0);
+  \draw[dashed] (0,0)--(1.034,-0.376);
+  \draw (180:0.5) arc (180:340:0.5);
+  \node at (0,-0.78) {\small $\theta$};
+\end{tikzpicture}}
+
+% (c) Cam angle beta (drawn larger than the real 13 degrees)
+% Pivot O on the left, rope on the right running from bottom left to top right.
+\newcommand{\figbeta}{%
+\ifnum\camsign>0 \def\anchN{right}\def\anchMu{left}\else \def\anchN{left}\def\anchMu{right}\fi
+\begin{tikzpicture}[scale=1.15,xscale=\camsign,>=stealth]
+  \coordinate (O) at (0,0);
+  \path (O) ++(10:1.6) coordinate (P);
+  \path (P) ++(70:1.0) coordinate (S1);
+  \path (P) ++(250:1.0) coordinate (S2);
+  \fill[gray!25] (O)--(S1)--(S2)--cycle;
+  \draw[thick] (O)--(S1)--(S2)--cycle;
+  \path (P) ++(-20:0.1) ++(70:1.5) coordinate (R1);
+  \path (P) ++(-20:0.1) ++(250:1.5) coordinate (R2);
+  \draw[orange!80!black,line width=2.2pt] (R2)--(R1);
+  \draw[dashed] (O)--(P);
+  \draw[dashed] (P)--++(10:0.9);
+  \path (P) ++(-20:1.2) coordinate (Nt);
+  \path (P) ++(-20:0.15) coordinate (Nh);
+  \draw[->,thick] (Nt)--(Nh);
+  \node[\anchN] at (Nt) {\small $N$};
+  \path (P) ++(160:0.15) ++(70:0.5) coordinate (Fs);
+  \path (P) ++(160:0.15) ++(250:0.5) coordinate (Fe);
+  \draw[->,thick] (Fs)--(Fe);
+  \node[\anchMu] at (0.95,0.75) {\small $\mu N$};
+  \draw (P)+(-20:0.5) arc (-20:10:0.5);
+  \path (P) ++(-5:0.78) coordinate (Bl);
+  \node at (Bl) {\small $\beta$};
+  \fill (O) circle (0.06);
+  \node[left] at (O) {\small $O$};
+  \node at (0.8,-0.15) {\small $R$};
+\end{tikzpicture}}

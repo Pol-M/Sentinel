@@ -1,0 +1,126 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[margin=2.5cm]{geometry}
+
+\title{Sentinel: wheel motor and cam servo calculations}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Wheel motor}
+
+\subsection{Input data}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Quantity & Symbol & Value & Source \\
+\midrule
+Effective wheel radius & $r$ & $14\ \mathrm{mm}$ & CAD (outer Ø $\approx 38$ mm) \\
+Take-up force & $F$ & $50\ \mathrm{N}$ & Design assumption (worst case) \\
+Take-up speed & $v$ & $0.5\ \mathrm{m/s}$ & Design target \\
+Efficiency & $\eta$ & $0.9$ & Assumed \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The value $F=50$~N was not derived from a formula: it is a worst-case assumption (weight of hanging rope, friction and margin). It must be validated experimentally.
+
+\subsection{Torque, speed and power}
+
+\begin{align}
+M &= F\cdot r = 50\cdot 0.014 = 0.70\ \mathrm{N\,m}
+  \;\;\Rightarrow\;\; M/\eta \approx 0.78\ \mathrm{N\,m} \\
+\omega &= \frac{v}{r} = \frac{0.5}{0.014} = 35.7\ \mathrm{rad/s}
+  \;\;\Rightarrow\;\; n = \frac{60\,\omega}{2\pi} \approx 340\ \mathrm{rpm} \\
+P &= F\cdot v = 50\cdot 0.5 = 25\ \mathrm{W}
+  \;\;\Rightarrow\;\; P/\eta \approx 28\ \mathrm{W}
+\end{align}
+
+When paying out rope, speeds of $1.0$--$1.3$ m/s are considered, i.e.\ $680$--$900$ rpm. In the realistic case (light rope, little slack) the required torque is $0.2$--$0.4\ \mathrm{N\,m}$.
+
+\subsection{Ratchet locking torque}
+
+With a hanging load $W = 981$~N (100~kg) and a tension of $109$~N on the free side, the pawl must withstand:
+\begin{equation}
+M_{\mathrm{bloq}} = (W - T_c)\cdot r = (981-109)\cdot 0.014 \approx 12.2\ \mathrm{N\,m}
+\end{equation}
+
+\subsection{First-prototype motor}
+
+The 400~rpm GM25-370 motor (data from an equivalent model, to be confirmed against the seller's datasheet) gives about $4$~N rated and $15$~N stall force at $r=14$~mm, with $0.59$~m/s at no load. It is enough to take up slack with a light rope, but it does not cover the $50$~N worst case.
+
+\section{Cam servo (self-locking cam)}
+
+\subsection{Input data}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Quantity & Symbol & Value & Source \\
+\midrule
+Design load & $W$ & $981\ \mathrm{N}$ & 100~kg \\
+Rope--material friction & $\mu$ & $0.3$ & Assumed (to be measured) \\
+V-groove angle & $\alpha$ & $45^\circ$ & Design decision \\
+Wrap angle & $\theta$ & $160^\circ = 2.79$ rad & CAD \\
+Cam angle & $\beta$ & $13^\circ$ & Self-locking design \\
+Cam contact radius & $R$ & $22\ \mathrm{mm}$ & CAD \\
+Cam hole radius & $r_c$ & $27.7\ \mathrm{mm}$ & CAD \\
+Transmission efficiency & $\eta$ & $0.85$ & Assumed \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Step-by-step calculation}
+
+\begin{align}
+\mu' &= \frac{\mu}{\sin(\alpha/2)} = \frac{0.3}{\sin 22.5^\circ} = 0.784 \\
+e^{\mu'\theta} &= e^{0.784\cdot 2.79} = 8.96 \\
+T_c &= \frac{W}{e^{\mu'\theta}} = \frac{981}{8.96} = 109.4\ \mathrm{N} \\
+N &= \frac{T_c}{2\mu} = \frac{109.4}{0.6} = 182.4\ \mathrm{N} \\
+M_c &= N\,R\,(\mu\cos\beta - \sin\beta) = 182.4\cdot 0.022\cdot(0.292-0.225) = 0.27\ \mathrm{N\,m}
+\end{align}
+
+\textbf{Self-locking condition:} $\tan\beta \le \mu$. With $\beta = 13^\circ$, $\tan\beta = 0.23 \le 0.3$, so it is satisfied. The current CAD geometry has $\beta\approx 59^\circ$ and does not satisfy it; it must be redesigned.
+
+\textbf{Design torque.} It is recomputed with $\mu = 0.4$ and a margin of $0.05\ \mathrm{N\,m}$ is added:
+\begin{equation}
+M_{\mathrm{cam}} = 0.55\ \mathrm{N\,m}
+\end{equation}
+
+\textbf{Servo torque}, depending on the horn hole radius $r_h$:
+\begin{equation}
+M_{\mathrm{servo}} = M_{\mathrm{cam}}\,\frac{r_h}{r_c}\,\frac{1}{\eta}
+\end{equation}
+
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+$r_h$ (mm) & $M_{\mathrm{servo}}$ (N\,m) & Servo travel for $20^\circ$ of cam rotation \\
+\midrule
+10,5 & 0,243 & $52.8^\circ$ \\
+16,5 & 0,382 & $33.6^\circ$ \\
+22,4 & 0,519 & $24.8^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{First-prototype servo}
+
+The Parallax 900-00005 gives about $0.27\ \mathrm{N\,m}$ (2.7~kgf\,cm), so it only covers the inner hole ($0.243\ \mathrm{N\,m}$) with a very small margin. Tests are therefore limited to about $30$~kg of test mass (an estimate assuming torque scales with weight). For the full $100$~kg a higher-torque servo will be needed.
+
+\section{Limitations and pending work}
+
+\begin{itemize}
+\item The cam result is very sensitive to $\mu$ and $\beta$; $\mu$ (rope--wheel and rope--cam) must be measured with a dynamometer.
+\item The peak force in a fall (anchor spring) and the subsequent normal force, which will be higher than the hold case, have yet to be calculated.
+\item The value $F = 50$~N and the efficiencies $\eta$ are assumptions to be validated.
+\item The GM25-370 motor data must be confirmed against the seller's datasheet.
+\end{itemize}
+
+\end{document}

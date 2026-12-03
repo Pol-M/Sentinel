@@ -647,3 +647,136 @@ going forward.
 **Follow-ups:**
 - Revisit ignoring large binaries (figures / CAD) if the repo approaches
   ~1 GB or clone times become painful.
+
+---
+
+## 2026-10-12 � English CAD design-decisions note
+
+**Summary:**
+- Added `CAD/Design_decisions_made_en.md`: English rewrite of
+  `CAD/Design_decisions_made.md` (Catalan design notes).
+- Same chronological content (2026-10-07 / 11 / 12), reorganized for
+  clarity: wheel layout, drive options, fail-safe, rope-gap adjustment,
+  bearings, lower-wheel mount, friction trade-off, open questions.
+- Repeated fail-safe mentions merged; open items listed at the end.
+- Original Catalan file left unchanged.
+
+**Rationale:**
+Keep a readable English twin of the CAD decision log for thesis and
+supervisor use without altering the Catalan working notes.
+
+**Follow-ups:**
+- None for this doc task; mechanical open items remain in the new file.
+
+---
+
+## 2026-10-12 � Compacted English CAD design-decisions note
+
+**Summary:**
+- Rewrote `CAD/Design_decisions_made_en.md` as a short agenda-style
+  decision log (bullet decisions by date + open items), not a long
+  explanation.
+
+**Rationale:**
+User wants a compact resume of CAD choices for later thesis writing.
+
+**Follow-ups:**
+- None.
+
+---
+
+## 2026-12-03 — CAD folder removed from git; firmware readiness check
+
+**Summary:**
+- `.gitignore`: whole `CAD/` folder is now ignored (replaces the old
+  `CAD/petzl_grigri/` rule); added Python cache ignores for the thesis
+  calculation scripts.
+- `CAD/Sentinel.SLDPRT` removed from the git index with
+  `git rm --cached` (file kept locally). It remains in past commits.
+- Verified the PlatformIO toolchain: PlatformIO Core 6.2.0,
+  `espressif32@6.9.0`; the `esp32dev` skeleton builds successfully.
+  No board was connected, so upload/monitor were not tested.
+
+**Rationale:**
+User decision: CAD files (≈400 MB, SolidWorks binaries) stay local-only;
+the repository holds firmware and documentation.
+
+**Follow-ups:**
+- Choose the final board (ESP32-WROOM-32D vs ESP32-S3) and update
+  `platformio.ini`.
+- Agree on the firmware folder structure before writing modules.
+- `README.md` and `.cursorrules` still describe an encoder + IMU + BLDC
+  design that no longer matches `SENTINEL_PROJECT_OVERVIEW.md`.
+
+---
+
+## 2026-12-03 — Firmware moved to `firmware/`; first bench tests
+
+**Summary:**
+- PlatformIO project (`platformio.ini`, `src/`, `include/`, `lib/`,
+  `test/`) moved into `firmware/`. Added `Sentinel.code-workspace` so VS Code
+  shows the repo root and the PlatformIO project together.
+- Board decided: ESP32-WROOM-32D DevKit (38-pin, USB-C). Pin map in
+  `firmware/include/pins.h` and `docs/hardware/pinout.md`.
+- Servo roles confirmed: Parallax = cam, SG90 = pawl. The GM25-370 motor
+  has a hall quadrature encoder.
+- New modules: `lib/ServoPwm`, `lib/Motor` (L298N), `lib/MotorEncoder`.
+  New `include/config.h` for constants and calibration values.
+- Bench test environments: `bench_servo_cam`, `bench_servo_pawl`,
+  `bench_motor` (serial-command driven). All envs compile.
+- Platform pinned to `espressif32@6.9.0` (Arduino core 2.x).
+- `README.md`, `.cursorrules` updated to match the overview; the overview is
+  now authoritative and must be updated on every project change.
+
+**Rationale:**
+Keep firmware isolated from thesis/CAD; test each actuator alone before
+integrating.
+
+**Follow-ups:**
+- Run the bench tests on hardware; record servo end points and encoder
+  counts per output revolution in `config.h`.
+- Add a 10 kΩ pull-down on L298N ENA.
+- Choose an HX711 library when the load cell arrives.
+
+---
+
+## 2026-12-03 — Pawl servo changed to DFRobot DF9GMS
+
+**Summary:**
+- The pawl servo is a DFRobot DF9GMS micro servo instead of the SG90.
+  Updated overview, pinout, `pins.h`, `config.h`, `platformio.ini`,
+  firmware README and the `bench_servo_pawl` test.
+- `SERVO_PAWL_CAL` nominal mapping set to 500–2500 µs for 0–180°
+  [ASSUMED]; safe limits unchanged at 1000–2000 µs.
+
+**Rationale:** owner's hardware choice.
+
+**Follow-ups:**
+- Check the DF9GMS datasheet (torque, pulse range) and record the real
+  end points from the bench test.
+
+---
+
+## 2026-12-03 — Servo bench: limit feedback on `+`/`-`
+
+**Summary:** `+`/`-` in the servo bench now accept a step (`- 5`, `+ 50`)
+and print a message when the pulse is already at `min`/`max`. Previously
+they were silently clamped, which looked like the command did nothing.
+
+**Rationale:** confusion during the first DF9GMS bench test.
+
+**Follow-ups:** none.
+
+---
+
+## 2026-12-03 — Agent rules moved from `.cursorrules` to `CLAUDE.md`
+
+**Summary:** The project now uses Claude Code instead of Cursor. The rules
+from `.cursorrules` were moved to `CLAUDE.md`, which Claude Code loads
+automatically, and `.cursorrules` was deleted. Content is the same rules,
+plus firmware build/upload commands and the rule not to invent
+safety-related thresholds.
+
+**Rationale:** owner request; `.cursorrules` is only read by Cursor.
+
+**Follow-ups:** none.

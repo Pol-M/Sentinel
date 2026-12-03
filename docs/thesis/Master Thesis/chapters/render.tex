@@ -1,0 +1,7 @@
+% render.tex -- exports one figure of cam_figures.tex as a stand-alone PDF.
+% Compile with:  pdflatex -jobname=fig_cam_alpha "\def\which{alpha}\input{render}"
+\documentclass[tikz,border=3pt]{standalone}
+\input{cam_figures}
+\begin{document}
+\csname fig\which\endcsname
+\end{document}

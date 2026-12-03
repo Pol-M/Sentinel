@@ -1,0 +1,7 @@
+{
+  "folders": [
+    { "name": "Sentinel (repo)", "path": "." },
+    { "name": "firmware (PlatformIO)", "path": "firmware" }
+  ],
+  "settings": {}
+}

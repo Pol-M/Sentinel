@@ -1,4 +1,5 @@
 % !TEX root = ../MasterThesis_PolMasFillat.tex
+\input{chapters/cam_figures}
 
 \chapter{Technical Design}
 \label{ch:technical-design}
@@ -60,3 +61,343 @@ actuated state. The sketches identify the following elements:
     \caption{Phase 1 conceptual sketches of the rope-pinching mechanism.}
     \label{fig:sentinel_v1_sketches}
 \end{figure}
+
+% ======================================================================
+\section{Actuator Sizing Calculations}
+\label{sec:actuator-sizing}
+
+This section sizes the two actuators of the device: the \textbf{wheel
+motor}, which takes up and pays out rope, and the \textbf{cam servo},
+which engages the self-locking cam that pinches the rope. For each
+actuator, the input data are listed first, followed by the step-by-step
+calculation and a check against the component chosen for the first
+prototype.
+
+% ----------------------------------------------------------------------
+\subsection{Wheel Motor}
+\label{subsec:wheel-motor}
+
+\subsubsection{Input data}
+
+\Cref{tab:wheel-motor-inputs} summarises the values used to size the
+wheel motor.
+
+\begin{table}[H]
+    \centering
+    \caption{Input data for the wheel motor calculation.}
+    \label{tab:wheel-motor-inputs}
+    \small
+    \begin{tabular}{llll}
+        \toprule
+        Quantity & Symbol & Value & Source \\
+        \midrule
+        Effective wheel radius & $r$    & $14$~mm    & CAD (outer diameter $\approx 38$~mm) \\
+        Take-up force          & $F$    & $50$~N     & Design assumption (worst case) \\
+        Take-up speed          & $v$    & $0.5$~m/s  & Design target \\
+        Efficiency             & $\eta$ & $0.9$      & Assumed \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The take-up force $F = 50$~N is not derived from a formula: it is a
+worst-case assumption covering the weight of the hanging rope, friction
+and a safety margin. It must be validated experimentally.
+
+\subsubsection{Torque, speed and power}
+
+The required torque, rotational speed and power at the wheel are:
+\begin{align}
+    M      &= F\,r = 50 \cdot 0.014 = 0.70~\mathrm{N\,m}
+           &&\Rightarrow\quad \frac{M}{\eta} \approx 0.78~\mathrm{N\,m}
+           \label{eq:wheel-torque} \\
+    \omega &= \frac{v}{r} = \frac{0.5}{0.014} = 35.7~\mathrm{rad/s}
+           &&\Rightarrow\quad n = \frac{60\,\omega}{2\pi} \approx 340~\mathrm{rpm}
+           \label{eq:wheel-speed} \\
+    P      &= F\,v = 50 \cdot 0.5 = 25~\mathrm{W}
+           &&\Rightarrow\quad \frac{P}{\eta} \approx 28~\mathrm{W}
+           \label{eq:wheel-power}
+\end{align}
+
+Two further operating points are worth noting:
+\begin{itemize}
+    \item \textbf{Paying out rope:} speeds of $1.0$--$1.3$~m/s are
+        considered, corresponding to $680$--$900$~rpm at the wheel.
+    \item \textbf{Realistic case:} with a light rope and little slack,
+        the required torque drops to $0.2$--$0.4$~N\,m.
+\end{itemize}
+
+\subsubsection{Ratchet locking torque}
+
+When the climber's weight hangs on the rope, the ratchet pawl must hold
+the wheel. For a hanging load $W = 981$~N (100~kg) and a tension
+$T_c \approx 110$~N on the free side of the rope (obtained from the cam
+calculation, \cref{eq:cam-tension}), the locking torque is:
+\begin{equation}
+    M_{\mathrm{lock}} = (W - T_c)\,r = (981 - 110) \cdot 0.014
+    \approx 12.2~\mathrm{N\,m}
+    \label{eq:ratchet-torque}
+\end{equation}
+
+\subsubsection{First-prototype motor}
+
+The first prototype uses a 400~rpm \textbf{GM25-370} gear motor. Using
+data from an equivalent model (still to be confirmed against the
+seller's datasheet), at $r = 14$~mm it provides:
+\begin{itemize}
+    \item about $4$~N of rated force and $15$~N of stall force;
+    \item about $0.59$~m/s of rope speed at no load.
+\end{itemize}
+This is enough to take up slack with a light rope, but it does
+\emph{not} cover the $50$~N worst case of \cref{eq:wheel-torque}.
+
+% ----------------------------------------------------------------------
+\subsection{Cam Servo (Self-Locking Cam)}
+\label{subsec:cam-servo}
+
+The servo only has to overcome the torque that keeps the cam closed on
+the rope. This torque follows from a chain of calculations: the tension
+that reaches the cam, the normal force of the cam on the rope, the
+resulting torque on the cam and, finally, the torque at the servo.
+
+\subsubsection{Angles and input data}
+
+Three angles govern the calculation (\cref{fig:cam-angles}): the V-groove
+angle $\alpha$, the wrap angle $\theta$ of the rope around the wheel, and
+the cam angle $\beta$ between the cam radius and the contact normal.
+\Cref{tab:cam-inputs} lists all input values.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.32\textwidth}
+\centering
+\figalpha
+
+\small (a) V-groove angle $\alpha=45^\circ$
+\end{minipage}\hfill
+\begin{minipage}[c]{0.32\textwidth}
+\centering
+\figtheta
+
+\small (b) Wrap angle $\theta=160^\circ$
+\end{minipage}\hfill
+\begin{minipage}[c]{0.32\textwidth}
+\centering
+\figbeta
+
+\small (c) Cam angle $\beta=13^\circ$
+\end{minipage}
+\caption{The three angles of the calculation. In (c) $\beta$ is drawn larger than its design value of $13^\circ$ for clarity. $W$ is the load, $T_c$ the tension reaching the cam, $N$ the normal force of the rope on the cam, $\mu N$ the friction force, $R$ the distance from the cam axis $O$ to the contact point.}
+\label{fig:cam-angles}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Input data for the cam servo calculation.}
+    \label{tab:cam-inputs}
+    \small
+    \begin{tabular}{@{}llll@{}}
+        \toprule
+        Quantity & Symbol & Value & Source \\
+        \midrule
+        Design load ($m g$, 100~kg)   & $W$                      & $981$~N                 & Design \\
+        Rope--material friction       & $\mu$                    & $0.3$                   & Assumed (to be measured) \\
+        V-groove angle                & $\alpha$                 & $45^\circ$              & Design decision \\
+        Wrap angle                    & $\theta$                 & $160^\circ = 2.79$~rad  & CAD \\
+        Cam angle                     & $\beta$                  & $13^\circ$              & Self-locking design \\
+        Cam opening stroke            & $\varphi_{\mathrm{cam}}$ & $20^\circ$              & Assumed \\
+        Cam contact radius            & $R$                      & $22$~mm                 & CAD \\
+        Cam hole radius               & $r_c$                    & $27.7$~mm               & CAD \\
+        Transmission efficiency       & $\eta$                   & $0.85$                  & Assumed \\
+        Mechanism friction margin     & $\Delta M$               & $0.05$~N\,m             & Assumed \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{Tension reaching the cam}
+
+With the wheel locked by the pawl, it acts as a capstan: friction
+retains most of the load and only a fraction reaches the free side,
+where the cam is. In the V-groove the rope is wedged between two walls,
+which raises the effective friction coefficient:
+\begin{equation}
+    \mu' = \frac{\mu}{\sin(\alpha/2)} = \frac{0.3}{\sin 22.5^\circ} = 0.784
+    \label{eq:cam-mu-eff}
+\end{equation}
+The capstan equation then gives the tension on the free side:
+\begin{equation}
+    T_c = \frac{W}{e^{\mu'\theta}} = \frac{981}{e^{0.784 \cdot 2.79}}
+        = \frac{981}{8.93} = 109.9~\mathrm{N}
+    \label{eq:cam-tension}
+\end{equation}
+The wheel therefore holds about $871$~N of the load, and only
+$T_c \approx 110$~N reaches the cam.
+
+\subsubsection{Normal force of the cam on the rope}
+
+The cam pinches the rope against a fixed surface, so two friction faces
+together must retain $T_c$:
+\begin{equation}
+    2\mu N = T_c \quad\Rightarrow\quad
+    N = \frac{T_c}{2\mu} = \frac{109.9}{0.6} = 183~\mathrm{N}
+    \label{eq:cam-normal}
+\end{equation}
+
+\subsubsection{Torque that keeps the cam closed}
+
+At the contact point (\cref{fig:cam-angles}, right) the normal force $N$
+acts with a lever arm $R\sin\beta$ and tends to \emph{open} the cam,
+while the friction force $\mu N$, dragged by the rope, acts with a lever
+arm $R\cos\beta$ and \emph{closes} it. The net closing torque is:
+\begin{equation}
+    M_c = N R\,(\mu\cos\beta - \sin\beta)
+        = 183 \cdot 0.022 \cdot (0.292 - 0.225) = 0.271~\mathrm{N\,m}
+    \label{eq:cam-torque}
+\end{equation}
+
+\paragraph{Self-locking condition.} The cam closes by itself when
+friction dominates, i.e.
+\begin{equation}
+    \tan\beta \le \mu \qquad (\tan 13^\circ = 0.231 \le 0.3).
+    \label{eq:self-locking}
+\end{equation}
+The limit angle is $\arctan 0.3 = 16.7^\circ$, so $\beta = 13^\circ$
+leaves a margin; a smaller $\beta$ would clamp harder and demand more
+servo torque. The current CAD geometry has $\beta \approx 59^\circ$
+($\tan\beta = 1.66$), which does \emph{not} self-lock, so the cam must
+be redesigned.
+
+\subsubsection{Cam profile: logarithmic spiral}
+\label{subsubsec:cam-log-spiral}
+
+\paragraph{Why $\beta = 13^\circ$.} The cam angle is a trade-off between
+two limits:
+\begin{itemize}
+    \item \textbf{Upper limit -- self-locking.} $\beta$ must stay below
+        $\arctan\mu = 16.7^\circ$ (\cref{eq:self-locking}). Since $\mu$
+        is only an estimate and can drop (wet, dirty or worn rope),
+        $\beta = 13^\circ$ keeps the cam self-locking down to
+        $\mu = \tan 13^\circ = 0.23$.
+    \item \textbf{Lower limit -- servo torque and travel.} A smaller
+        $\beta$ raises the closing torque of \cref{eq:cam-torque}, which
+        the servo has to overcome to open the cam, and, as shown below,
+        increases the rotation the cam needs to cover a given range of
+        rope thicknesses.
+\end{itemize}
+
+\paragraph{Why a logarithmic spiral.} The calculations above are only
+valid if the cam meets the rope at angle $\beta$. With a circular or
+eccentric cam this angle changes with the contact point, so a thinner or
+worn rope would be gripped at a different, possibly non-self-locking,
+angle. The logarithmic spiral
+\begin{equation}
+    r(\varphi) = r_1\, e^{\varphi \tan\beta}
+    \label{eq:log-spiral}
+\end{equation}
+is the only curve whose normal makes a \emph{constant} angle with the
+radius from the pivot. A cam with this profile therefore contacts the
+rope at exactly $\beta$ at every rotation, so the self-locking condition
+and the torque of \cref{eq:cam-torque} hold for any rope diameter or
+level of wear. This is the same principle used in spring-loaded camming
+devices in climbing.
+
+The cam rotation needed to go from the contact radius $r_1$ to a larger
+radius $r$ follows from \cref{eq:log-spiral}:
+\begin{equation}
+    \varphi = \frac{\ln(r/r_1)}{\tan\beta}
+    \label{eq:spiral-rotation}
+\end{equation}
+Because $\tan\beta$ is in the denominator, a smaller $\beta$ requires
+more rotation, which is the second reason for not choosing $\beta$ much
+lower than $13^\circ$.
+
+\Cref{fig:cam-log-spiral} applies this geometry to three cases, with the
+pivot at a fixed distance from a wall inclined $15^\circ$ and
+$r_1 = 25$~mm for an 11~mm rope. The contact angle stays at $13^\circ$
+in all of them; only the contact radius and the cam rotation change
+(from $0^\circ$ for the 11~mm rope to about $38^\circ$ for a 7~mm rope
+and $67^\circ$ for a 7~mm rope crushed to half its thickness). The
+figure is generated with \texttt{calculus/beta\_representation.py}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/cam_log_spiral.png}
+    \caption{Logarithmic-spiral cam (grey) pinching ropes of different
+        thickness (orange) against the wall (red). Blue dashed line:
+        radius from the pivot to the contact point; green lines: normal
+        to the wall at the pivot and at the contact point. The angle
+        between them is $\beta = 13^\circ$ in every case.}
+    \label{fig:cam-log-spiral}
+\end{figure}
+
+\subsubsection{Design torque}
+
+To cover a grippier rope, the cam torque is recomputed with $\mu = 0.4$
+for the same $T_c$, and the mechanism margin $\Delta M$ is added:
+\begin{align}
+    M_c(\mu = 0.4) &= \tfrac{1}{2}\,T_c R\,(\cos\beta - \sin\beta/\mu)
+                    = 0.498~\mathrm{N\,m} \\
+    M_{\mathrm{cam}} &= M_c(\mu = 0.4) + \Delta M = 0.548~\mathrm{N\,m}
+    \label{eq:cam-design-torque}
+\end{align}
+This is conservative, since it combines $T_c$ from a low $\mu$ with the
+cam torque from a high $\mu$.
+
+\subsubsection{Servo torque and travel}
+
+A rod links a hole in the servo horn (radius $r_h$) to a hole in the cam
+(radius $r_c$). The rod force, the servo torque and the servo rotation
+needed for a cam stroke $\varphi_{\mathrm{cam}}$ are:
+\begin{equation}
+    F_{\mathrm{rod}} = \frac{M_{\mathrm{cam}}}{r_c} = 19.8~\mathrm{N}, \qquad
+    M_{\mathrm{servo}} = \frac{F_{\mathrm{rod}}\, r_h}{\eta}, \qquad
+    \varphi_{\mathrm{servo}} = \varphi_{\mathrm{cam}}\,\frac{r_c}{r_h}
+    \label{eq:servo-torque}
+\end{equation}
+
+\Cref{tab:servo-torque} gives the results for the three horn holes: a
+hole closer to the axis needs less torque but more rotation.
+
+\begin{table}[H]
+    \centering
+    \caption{Servo torque and travel for each horn hole radius.}
+    \label{tab:servo-torque}
+    \small
+    \begin{tabular}{@{}ccc@{}}
+        \toprule
+        $r_h$ (mm) & $M_{\mathrm{servo}}$ (N\,m) & $\varphi_{\mathrm{servo}}$ for $\varphi_{\mathrm{cam}} = 20^\circ$ \\
+        \midrule
+        10.5 (inner) & 0.244 & $52.8^\circ$ \\
+        16.5         & 0.384 & $33.6^\circ$ \\
+        22.4 (outer) & 0.521 & $24.7^\circ$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{First-prototype servo}
+
+For the first prototype, the servo used is the
+\mbox{\textbf{Parallax 900-00005}}, which provides about $0.27$~N\,m
+(2.7~kgf\,cm). This only covers the inner horn hole ($0.244$~N\,m) with
+a very small margin, so tests are limited to about $30$~kg of test mass
+(assuming the torque scales with the load). A higher-torque servo will
+be needed for the full $100$~kg design load.
+
+% ----------------------------------------------------------------------
+\subsection{Limitations and Pending Work}
+\label{subsec:sizing-limitations}
+
+The calculations above rely on several assumptions that still have to be
+verified:
+\begin{itemize}
+    \item The cam result is very sensitive to $\mu$ and $\beta$. The
+        friction coefficients (rope--wheel and rope--cam) must be
+        measured with a dynamometer before fixing the design.
+    \item The peak force during a fall (anchor spring) and the resulting
+        normal force on the cam, which will be higher than in the static
+        hold case, have yet to be calculated.
+    \item The take-up force $F = 50$~N, the efficiencies $\eta$, the
+        margin $\Delta M$ and the cam stroke $\varphi_{\mathrm{cam}}$ are
+        assumptions that must be validated experimentally.
+    \item The GM25-370 motor data must be confirmed against the seller's
+        datasheet.
+\end{itemize}

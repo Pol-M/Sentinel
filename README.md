@@ -1,35 +1,32 @@
 # Sentinel
 
-Sentinel is an automated electronic climbing belay device ("Smart Belay" /
-"Electric GriGri"): a mechatronic system built on an ESP32 (C++ / PlatformIO)
-that reads a rotary encoder, load cell, and IMU in real time to control a
-servo/BLDC motor mechanism, managing rope slack and triggering a fast-acting
-emergency brake on falls.
+Sentinel is an electric, automatic assisted-braking belay device ("electric
+Grigri") built around an ESP32. A DC gear motor with an encoder drives a
+V-groove wheel that pays out and takes in rope, a servo-positioned cam clamps
+the rope in a fall, a spring-engaged pawl and ratchet lock the wheel, and a
+load cell measures rope tension.
 
-This is a Master's Thesis project in Industrial Engineering at NTNU
-Trondheim, supervised by Amund Skavhaug.
+Master's Thesis project (NTNU Trondheim, Erasmus from UPC), supervised by
+Amund Skavhaug. Experimental prototype — not for loading with a person.
+
+**Project summary and current state:** [`SENTINEL_PROJECT_OVERVIEW.md`](SENTINEL_PROJECT_OVERVIEW.md)
+(the reference document; it is updated whenever the project changes).
 
 ## Repository structure
 
-- `src/`, `include/`, `lib/`, `test/`, `platformio.ini` — ESP32 firmware,
-  built with [PlatformIO](https://platformio.org/).
-- `docs/` — technical specs, pinouts, hardware datasheets, and project
-  documentation.
-  - `docs/DEV_LOG.md` — running history of project decisions and changes.
-  - `docs/thesis/` — the academic Master's Thesis documents (LaTeX).
-- `CAD/` — mechanical CAD files (not tracked in version control; kept
-  local-only).
+- `firmware/` — ESP32 firmware (PlatformIO). See `firmware/README.md`.
+- `docs/` — engineering documentation.
+  - `docs/hardware/pinout.md` — ESP32 pin assignment and wiring.
+  - `docs/DEV_LOG.md` — running history of decisions and changes.
+  - `docs/thesis/` — the Master's Thesis (LaTeX).
+- `figures/` — project photos (e.g. the board pinout).
+- `CAD/` — mechanical CAD (local only, not tracked in git).
 
-## Firmware
-
-The firmware targets an ESP32 board using the Arduino framework via
-PlatformIO. To build and upload:
+## Firmware quick start
 
 ```bash
-pio run --target upload
+cd firmware
+pio run -e bench_servo_cam -t upload -t monitor
 ```
 
-## Status
-
-Early development stage — see `docs/DEV_LOG.md` for the current state and
-next steps.
+Or open `Sentinel.code-workspace` in VS Code with the PlatformIO extension.

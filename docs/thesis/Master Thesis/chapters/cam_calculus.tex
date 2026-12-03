@@ -1,0 +1,202 @@
+% cam_calculous.tex
+% Fragment to be included from the chapter with \input{cam_calculous}
+% Required packages in the main preamble: amsmath, booktabs, tikz
+% No \documentclass, no \begin{document} here.
+
+\section{Cam servo sizing}
+\label{sec:cam-servo}
+
+The servo that drives the cam only has to overcome the torque with which the cam stays closed on the rope. This torque is obtained by chaining five calculations: the design load, the tension that reaches the cam, the pressure of the cam on the rope, the resulting torque on the cam, and finally the torque required at the servo. Three angles govern this chain and are defined first.
+
+\subsection{Angles used in the calculation}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.95,>=stealth]
+  \fill[gray!25] (-1.7,2.772)--(-1.148,2.772)--(0,0)--(1.148,2.772)--(1.7,2.772)--(1.7,-0.6)--(-1.7,-0.6)--cycle;
+  \draw[thick] (-1.148,2.772)--(0,0)--(1.148,2.772);
+  \draw[orange!80!black,fill=orange!35,thick] (0,1.307) circle (0.5);
+  \draw (112.5:2.0) arc (112.5:67.5:2.0);
+  \node at (0,2.45) {\small $\alpha$};
+  \node at (0,-0.3) {\small wheel};
+\end{tikzpicture}
+
+\small (a) V-groove angle $\alpha=45^\circ$
+\end{minipage}\hfill
+\begin{minipage}[c]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.95,>=stealth]
+  \draw[fill=gray!25,thick] (0,0) circle (1.1);
+  \draw[orange!80!black,line width=2.2pt] (180:1.1) arc (180:20:1.1);
+  \draw[orange!80!black,line width=2.2pt] (-1.1,0)--(-1.1,-0.8);
+  \draw[->,thick] (-1.1,-0.85)--(-1.1,-1.4);
+  \node[below] at (-1.1,-1.4) {\small $W=981$ N};
+  \draw[orange!80!black,line width=2.2pt] (1.034,0.376)--(1.30,-0.35);
+  \draw[->,thick] (1.30,-0.35)--(1.51,-0.94);
+  \node[below] at (1.45,-0.94) {\small $T_c\approx110$ N};
+  \draw[dashed] (0,0)--(-1.1,0);
+  \draw[dashed] (0,0)--(1.034,0.376);
+  \draw (180:0.5) arc (180:20:0.5);
+  \node at (0,0.74) {\small $\theta$};
+\end{tikzpicture}
+
+\small (b) Wrap angle $\theta=160^\circ$
+\end{minipage}\hfill
+\begin{minipage}[c]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.15,>=stealth]
+  \fill[gray!25] (0,0)--(0.738,1.190)--(2.270,-0.096)--cycle;
+  \draw[thick] (0,0)--(0.738,1.190)--(2.270,-0.096)--cycle;
+  \draw[orange!80!black,line width=2.2pt] (0.802,1.267)--(2.334,-0.019);
+  \draw[dashed] (0,0)--(1.504,0.547);
+  \draw[dashed] (1.504,0.547)--(2.445,0.869);
+  \draw[->,thick] (2.211,1.390)--(1.62,0.66);
+  \node[right] at (2.20,1.45) {\small $N$};
+  \draw[->,thick] (1.40,0.43)--(0.71,0.98);
+  \node[left] at (0.70,1.05) {\small $\mu N$};
+  \draw (1.504,0.547)+(20:0.55) arc (20:50:0.55);
+  \node at (2.08,0.96) {\small $\beta$};
+  \fill (0,0) circle (0.06);
+  \node[below] at (0,-0.05) {\small axis};
+  \node at (0.78,0.12) {\small $R$};
+\end{tikzpicture}
+
+\small (c) Cam angle $\beta=13^\circ$
+\end{minipage}
+\caption{The three angles of the calculation. In (c) $\beta$ is drawn larger than its design value of $13^\circ$ for clarity. $N$ is the normal force of the rope on the cam, $\mu N$ the friction force and $R$ the distance from the cam axis to the contact point.}
+\label{fig:cam-angles}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}cp{3.3cm}p{4.9cm}c@{}}
+\toprule
+Angle & Meaning & Role in the calculation & Value \\
+\midrule
+$\alpha$ & Opening of the V-groove of the wheel & Wedge effect: increases the effective friction & $45^\circ$ \\
+$\theta$ & Arc of the wheel covered by the rope & Capstan effect: fraction of the load retained by the wheel & $160^\circ$ \\
+$\beta$ & Angle between the cam radius and the surface normal & Decides whether the cam self-locks and how much torque it takes to open it & $13^\circ$ \\
+$\varphi_{\mathrm{cam}}$ & Opening stroke of the cam & Only used to obtain the servo travel & $20^\circ$ (assumed) \\
+\bottomrule
+\end{tabular}
+\caption{Angles used in the cam servo sizing.}
+\label{tab:cam-angles}
+\end{table}
+
+\subsection{Input data}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}p{4.6cm}clp{3.2cm}@{}}
+\toprule
+Quantity & Symbol & Value & Source \\
+\midrule
+Design load & $W$ & $981\ \mathrm{N}$ & 100~kg climber \\
+Rope--material friction coefficient & $\mu$ & $0.3$ & Assumed, to be measured \\
+Cam contact radius & $R$ & $22\ \mathrm{mm}$ & CAD \\
+Cam hole radius & $r_c$ & $27.7\ \mathrm{mm}$ & CAD \\
+Transmission efficiency & $\eta$ & $0.85$ & Assumed \\
+Margin for mechanism friction & $\Delta M$ & $0.05\ \mathrm{N\,m}$ & Assumed \\
+\bottomrule
+\end{tabular}
+\caption{Input data. The angles are listed in Table~\ref{tab:cam-angles}.}
+\label{tab:cam-inputs}
+\end{table}
+
+\subsection{Step 1: design load}
+
+\begin{equation}
+W = m\,g = 100\cdot 9.81 = 981\ \mathrm{N}
+\end{equation}
+
+\subsection{Step 2: tension reaching the cam ($\alpha$ and $\theta$)}
+
+The wheel is locked by the pawl and acts as a capstan: the rope friction on the wheel retains most of the load and only a fraction reaches the free side, where the cam is located.
+
+In a V-groove the rope is squeezed between two walls, so the normal force on each wall is larger than the radial force. The effective friction coefficient is
+\begin{equation}
+\mu' = \frac{\mu}{\sin(\alpha/2)} = \frac{0.3}{\sin 22.5^\circ} = 0.784
+\end{equation}
+With the wrap angle in radians, $\theta = 160^\circ\cdot\pi/180 = 2.79$~rad, the capstan equation gives
+\begin{align}
+\mu'\theta &= 0.784\cdot 2.79 = 2.19 \\
+e^{\mu'\theta} &= e^{2.19} = 8.93 \\
+T_c &= \frac{W}{e^{\mu'\theta}} = \frac{981}{8.93} = 109.9\ \mathrm{N}
+\end{align}
+The wheel holds about $871$~N of the $981$~N and only $T_c \approx 110$~N reaches the cam.
+
+\subsection{Step 3: normal force of the cam on the rope}
+
+The cam pinches the rope against a fixed surface, so there are two friction faces, and together they must retain $T_c$:
+\begin{equation}
+2\mu N = T_c \quad\Rightarrow\quad N = \frac{T_c}{2\mu} = \frac{109.9}{0.6} = 183\ \mathrm{N}
+\end{equation}
+
+\subsection{Step 4: torque that keeps the cam closed ($\beta$ and $R$)}
+
+Two forces act at the contact point (Figure~\ref{fig:cam-angles}c) and each produces a torque about the cam axis:
+\begin{itemize}
+\item the normal force $N$ has a lever arm $R\sin\beta$ and \emph{opens} the cam;
+\item the friction force $\mu N$, dragged by the rope, has a lever arm $R\cos\beta$ and \emph{closes} it.
+\end{itemize}
+The net closing torque, which the servo has to overcome, is
+\begin{equation}
+M_c = N\,R\,(\mu\cos\beta - \sin\beta)
+= 183\cdot 0.022\cdot(0.3\cdot 0.974 - 0.225) = 0.271\ \mathrm{N\,m}
+\end{equation}
+
+\paragraph{Self-locking condition.} The cam closes by itself if friction wins over the normal force, that is
+\begin{equation}
+\tan\beta \le \mu \qquad (\tan 13^\circ = 0.231 \le 0.3)
+\end{equation}
+The current CAD geometry has $\beta\approx 59^\circ$, for which $\tan\beta = 1.66$, so it would need $\mu\ge 1.66$: it does not self-lock and must be redesigned. The limit angle is $\arctan(0.3)=16.7^\circ$; $\beta=13^\circ$ leaves a margin below it, while a smaller $\beta$ would make the cam close harder and thus require more servo torque.
+
+\subsection{Step 5: design torque with margin}
+
+To cover a grippier rope, the torque is recomputed with $\mu=0.4$ keeping the same $T_c$, and the mechanism friction margin is added:
+\begin{align}
+M_c(\mu=0.4) &= \frac{T_c}{2}\,R\left(\cos\beta - \frac{\sin\beta}{\mu}\right) \\
+&= 54.9\cdot 0.022\cdot(0.974-0.562) = 0.498\ \mathrm{N\,m} \\
+M_{\mathrm{cam}} &= 0.498 + 0.05 = 0.548\ \mathrm{N\,m}
+\end{align}
+This value combines worst cases of different steps ($T_c$ from a low $\mu$, the cam torque from a high $\mu$), so it is conservative.
+
+\subsection{Step 6: torque and travel at the servo}
+
+The servo drives the cam through a rod linking a hole of the servo horn (radius $r_h$) with a hole of the cam (radius $r_c$). The force in the rod and the torque at the servo are
+\begin{align}
+F_{\mathrm{rod}} &= \frac{M_{\mathrm{cam}}}{r_c} = \frac{0.548}{0.0277} = 19.8\ \mathrm{N} \\
+M_{\mathrm{servo}} &= \frac{F_{\mathrm{rod}}\,r_h}{\eta}
+\end{align}
+Since the arc travelled by the rod is the same on both sides, the servo rotation needed to open the cam by $\varphi_{\mathrm{cam}}=20^\circ$ is
+\begin{equation}
+\varphi_{\mathrm{servo}} = \varphi_{\mathrm{cam}}\,\frac{r_c}{r_h}
+\end{equation}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Horn hole radius $r_h$ (mm) & $M_{\mathrm{servo}}$ (N\,m) & $\varphi_{\mathrm{servo}}$ for $20^\circ$ of cam \\
+\midrule
+10.5 (inner) & 0.244 & $52.8^\circ$ \\
+16.5 & 0.384 & $33.6^\circ$ \\
+22.4 (outer) & 0.521 & $24.7^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{Servo torque and travel as a function of the horn hole used. A hole closer to the axis requires less torque but more rotation.}
+\label{tab:cam-servo}
+\end{table}
+
+{\emergencystretch=3em
+The Parallax Standard Servo (\#900-00005) delivers about $0.27\ \mathrm{N\,m}$ ($2.7$~kgf\,cm), so it only covers the inner hole ($0.244\ \mathrm{N\,m}$) with a very small margin. For the first prototype this limits the tests to a reduced test mass of about $30$~kg (an estimate that assumes that the torque scales with the load). The full $100$~kg case requires a servo with a higher torque.\par}
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item The result is very sensitive to $\mu$ and $\beta$. The coefficient $\mu$ (rope--wheel and rope--cam) must be measured with a dynamometer before fixing the design.
+\item The peak force in a fall (anchor spring) and the normal force after the fall, which is higher than in the hold case, have not been calculated yet.
+\item The efficiency $\eta$, the mechanism margin $\Delta M$ and the assumed cam stroke are assumptions to be validated experimentally.
+\end{itemize}
