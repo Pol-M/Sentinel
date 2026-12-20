@@ -780,3 +780,225 @@ safety-related thresholds.
 **Rationale:** owner request; `.cursorrules` is only read by Cursor.
 
 **Follow-ups:** none.
+
+---
+
+## 2026-12-03 — Thesis moved to `thesis/`; `.cursorrules` restored
+
+**Summary:**
+- Owner moved the thesis from `docs/thesis/` to `thesis/` at the repo root,
+  and the board photo to `firmware/figures/`. References updated in
+  `CLAUDE.md`, `README.md`, `docs/hardware/pinout.md` and the overview.
+- `.cursorrules` restored as a copy of `CLAUDE.md` (in case Cursor is used
+  again); both files now carry a rule to keep them in sync.
+- `docs/` now holds only non-thesis engineering docs (dev log, pinout).
+
+**Rationale:** owner's choice of layout; keep rules usable from both tools.
+
+**Follow-ups:** none.
+
+---
+
+## 2026-12-03 — Firmware behaviour design started (`docs/FIRMWARE_LOGIC.md`)
+
+**Summary:**
+- New `docs/FIRMWARE_LOGIC.md`: requirements from thesis ch. 02, I/O, the
+  proposed state machine (BOOT, SELF_CHECK, IDLE, CLIMB, HOLD, LOWER,
+  FAULT), lead-climbing logic, wired UI, proposed UI pins, bench-test plan
+  and a dated question/answer log.
+- Owner decisions: lead + top-rope (lead first); device on the ground;
+  wired buttons Mode/Start, Lower (held), Stop/lock; LEDs (+ buzzer if
+  available); cam open while climbing, closed on fall (to validate);
+  resume after a fall by button in v1. Wireless remote = future work.
+- Overview §4 updated with these decisions.
+
+**Rationale:** agree the program logic before writing the main firmware.
+
+**Follow-ups:**
+- Open questions Q5, Q9, Q10, Q11, Q14, Q15, Q16 in the logic document.
+- Thesis text to align: FR §2.3 says "mounted on the anchor point" (device
+  is on the ground) and mentions a "pull rope" remote button.
+
+---
+
+## 2026-12-04 — Motor driver BTS7960; single DFR0379 buck
+
+**Summary:**
+- Motor driver changed from L298N to **BTS7960 (IBT-2)**. `lib/Motor`
+  rewritten: RPWM/LPWM PWM (LEDC ch 4/5, 20 kHz, 10 bit) + common enable.
+  Pins reused: RPWM 25, LPWM 33, EN (R_EN+L_EN) 32. Current sense
+  R_IS+L_IS planned on GPIO 34 (ADC1). `pins.h`, `config.h`, `main.cpp`,
+  `bench_motor` updated; all four envs build.
+- Regulator: one **DFRobot DFR0379** (LM2596 adjustable buck, 3 A, display)
+  feeds ESP32 and both servos at 5.0 V (was two D24V22F5).
+- Docs updated: overview (hardware table, pins, power budget, open items),
+  `docs/hardware/pinout.md` (pins + power section), `FIRMWARE_LOGIC.md`
+  (I/O table, UI pin proposal moved off GPIO 34), firmware README.
+
+**Rationale:** hardware available in the lab. The BTS7960 has a much
+smaller voltage drop than the L298N and provides current sensing.
+
+**Follow-ups:**
+- Set the DFR0379 to 5.0 V before connecting the ESP32.
+- Verify BTS7960 module logic VCC (3.3 V vs 5 V) and the `IS` voltage range
+  before wiring GPIO 34.
+- Watch for ESP32 brown-outs with servos on the shared rail; add ≈ 1000 µF.
+- Motor bench test not yet run on hardware.
+
+---
+
+## 2026-12-06 — Motor driver is a TB6612FNG (not BTS7960); bench wiring guide
+
+**Summary:**
+- Correction: the driver available is a **TB6612FNG**, not a BTS7960.
+  `lib/Motor` rewritten for it (PWMA + AIN1/AIN2 + STBY; brake = IN1=IN2=H,
+  coast = IN1=IN2=L + standby). Pins: PWMA 25, AIN1 33, AIN2 32, **STBY 23**
+  (new, 10 k pull-down). GPIO 34 free again; UI pin proposal in
+  `FIRMWARE_LOGIC.md` moved back (Mode/Start → 34). One LEDC channel (4),
+  20 kHz. All envs build.
+- New `docs/hardware/bench_wiring.md`: setting the DFR0379 to 5 V, servo
+  test, motor+encoder test, full 12 V setup, battery state-of-charge check
+  and charging procedure.
+- Overview, pinout, firmware README, logic doc updated.
+
+**Rationale:** owner corrected the hardware list.
+
+**Follow-ups:**
+- TB6612FNG is 1.2 A continuous / 3.2 A peak per channel: check the
+  GM25-370 stall current; parallel channels A+B if needed.
+- VM max 13.5 V: never run with the battery on charge.
+- No current sensing any more: stall detection must use the encoder.
+- Measure the battery resting voltage before the first motor test.
+
+---
+
+## 2026-12-06 — New two-servo tester (`bench_servos`)
+
+**Summary:**
+- New `firmware/src/bench/servo_tester.cpp`, env `bench_servos`
+  (`monitor_echo = no`). Both servos on one screen, single-key control:
+  TAB select, SPACE on/off, arrows (or a/d, w/s) move / change step,
+  n/m mark MIN/MAX, `,`/`.` go to marks, g sweep between marks, number +
+  Enter go to a pulse, x all off, r redraw. ANSI-drawn panel with a
+  position bar and ready-to-copy `ServoCal` lines for `config.h`.
+- Movement limited only to the absolute 500–2500 µs range; the `config.h`
+  limits are displayed, not enforced (the old soft limits blocked +/- and
+  confused the test).
+- User guide `docs/bench/servo_tester.md`. Firmware README, bench wiring
+  guide, overview (rev. 8), CLAUDE.md/.cursorrules build commands updated.
+  All five envs build; the new one without warnings.
+
+**Rationale:** the line-command interface of `bench_servo_cam/pawl` was hard
+to use (owner feedback).
+
+**Follow-ups:**
+- Not yet run on hardware: check that arrow keys and the ANSI panel work in
+  the owner's terminal (fallback keys a/d, w/s exist).
+- Record the measured end points in `config.h` and the overview.
+- Decide whether to delete the old one-servo tests.
+
+---
+
+## 2026-12-06 — Cam servo is continuous rotation; servo tester updated
+
+**Summary:**
+- Owner found on the bench that the Parallax cam servo is a
+  **continuous-rotation** servo: the pulse sets speed/direction, not
+  position, and it has no position feedback. The overview listed it as the
+  positional Standard Servo #900-00005 (wrong).
+- `config.h`: `SERVO_CAM_CAL` replaced by `ServoCrCal SERVO_CAM_CR =
+  {usStop 1500, usFullCw 1300, usFullCcw 1700}` [ASSUMED, datasheet].
+- `bench_servos` now treats the CAM as continuous: arrows change speed,
+  panel shows speed % and CW/CCW relative to the stop point, `c` = stop,
+  `n` = mark this pulse as the stop point, `g` = 1 s timed run, range
+  1200–1800 µs, switches ON at the stop pulse, stops when deselected (TAB).
+  PAWL (DF9GMS) unchanged (positional, MIN/MAX marks, sweep).
+- `servo_cam.cpp` (old test) uses the CR values. pins.h, pinout.md,
+  overview (rev. 9), FIRMWARE_LOGIC (I/O table, new Q17), guide
+  `docs/bench/servo_tester.md` rewritten. All five envs build, no warnings.
+
+**Rationale:** the tester made the CAM spin when "moving" it; position
+marks make no sense for a continuous servo.
+
+**Follow-ups:**
+- **[OPEN] Q17**: how the firmware knows the cam is open/closed
+  (Feedback 360° model? end switches / hall sensor? timed run against
+  stops? positional servo instead?). Check if the servo has a yellow 4th wire.
+- Measure the cam stop pulse, real direction and turn per 1 s run.
+- Confirm the exact Parallax model number.
+
+---
+
+## 2026-12-20 — Cam servo now positional; servo tester for two positional servos
+
+**Summary:**
+- Owner found a **Parallax Standard (positional) servo** for the cam and
+  confirmed the pawl servo is positional too. This replaces the
+  continuous-rotation Parallax and closes Q17 (option d: positional servo).
+- `config.h`: `ServoCrCal` / `SERVO_CAM_CR` removed; new
+  `SERVO_CAM_CAL = {750, 2250, 1000, 2000}` (Parallax #900-00005 datasheet
+  0.75–2.25 ms ≈ 0–180°) [ASSUMED model and values]. `pins.h` comment
+  updated.
+- `bench_servos` (`servo_tester.cpp`) rewritten: both servos handled the
+  same way (positional). Same keys as before (TAB, SPACE, arrows, step,
+  number + Enter, c, n/m, ,/., g, x, r) plus **j** = jump to the other mark
+  at full speed (checks fast motion / supply sag / reaction time). Panel
+  shows the `config.h` limits (`:`) and marks on the bar, the travel between
+  the marks in µs and nominal degrees, and `ServoCal` lines for both servos.
+  Continuous-rotation code (speed %, stop point, timed run) removed.
+- Old `bench_servo_cam` uses `SERVO_CAM_CAL`.
+- Docs updated: `docs/bench/servo_tester.md` (rewritten), overview rev. 10,
+  `FIRMWARE_LOGIC.md` (I/O table, Q17 decided), pinout, firmware README,
+  bench wiring guide. All five envs build, no warnings.
+
+**Rationale:** with two positional servos the useful test is finding the
+end positions, the travel and the speed of each servo, not a stop pulse.
+
+**Follow-ups:**
+- Confirm the cam servo model (#900-00005?) and that the pawl servo is still
+  the DF9GMS.
+- Run `bench_servos` on hardware; record both servos' end points in
+  `config.h` and the overview; measure the real angle vs. the nominal one.
+- Estimate the cam's full-travel time with `j` (input to the fall reaction
+  time budget, Q4).
+- Still open: whether an end switch on the cam is needed to confirm closure.
+
+---
+
+## 2026-12-20 — Servo tester validated; SparkFun TB6612FNG; new motor tester
+
+**Summary:**
+- Owner ran `bench_servos` on hardware with both positional servos: works
+  well. Observation: at the MIN end the servos reach their physical limit,
+  at the MAX end they do not (tester range caps at 2500 µs). Not changed
+  yet: widening `SERVO_US_ABS_MAX` needs the owner's decision.
+- Motor driver board confirmed: **SparkFun TB6612FNG** breakout (same chip,
+  same pins and `lib/Motor`; outputs printed A01/A02, filter capacitors on
+  board).
+- New single-key motor tester `firmware/src/bench/motor_tester.cpp`
+  (env `bench_motor`, `monitor_echo = no`), replacing the line-command
+  `motor_encoder.cpp` (deleted). Arrows = signed duty (crossing zero stops
+  at 0), step 1/5/10 %, SPACE run/stop, g = 2 s timed run, x/Enter coast,
+  b brake, 0 duty 0, z zero encoder, i invert direction. Panel: state, duty
+  bar, encoder count, counts/s, peak, output rpm (once counts/rev is set),
+  quadrature errors, counts of the last run.
+- New bench protection: a run stops when the encoder sees no motion for
+  `BENCH_MOTOR_STALL_MS` = 500 ms at ≥ `BENCH_MOTOR_STALL_MIN_DUTY_PCT` =
+  20 % (`config.h`, [ASSUMED], bench only), because the driver has no
+  current sensing. Existing limits kept (duty ≤ 60 %, run ≤ 10 s).
+- New guide `docs/bench/motor_tester.md`: how the H-bridge, PWM,
+  direction, coast/brake, STBY, supplies, current limits and encoder work,
+  tester keys, test procedure (start duty, direction, counts per output
+  revolution, speed vs duty, optional current measurement).
+- Updated: `platformio.ini`, `config.h`, bench wiring guide, firmware
+  README, overview rev. 11. All five envs build, no warnings.
+
+**Rationale:** owner preferred the single-key style of the servo tester;
+the motor test is next on the bench.
+
+**Follow-ups:**
+- Owner to confirm the bench stall-stop values (500 ms, 20 %).
+- Decide whether to widen the servo tester's upper bound (now 2500 µs) to
+  find the MAX physical limit.
+- Run `bench_motor`; record start duty, counts per output revolution
+  (`ENC_COUNTS_PER_OUTPUT_REV`), speed vs duty and running current.

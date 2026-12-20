@@ -1,4 +1,12 @@
-// Motor — brushed DC motor on one L298N channel (ENA = PWM, IN1/IN2 = direction).
+// Motor — brushed DC motor on one channel of a TB6612FNG dual H-bridge.
+//
+// Truth table (TB6612FNG datasheet), with STBY high:
+//   IN1 IN2 PWM  -> output
+//    H   L   H   -> forward (PWM on the PWM pin sets speed)
+//    L   H   H   -> reverse
+//    H   H   x   -> short brake
+//    L   L   H   -> stop (outputs off, motor coasts)
+//   STBY low     -> standby, both channels off
 // Written for Arduino-ESP32 core 2.x (ledcSetup / ledcAttachPin).
 #pragma once
 
@@ -6,17 +14,17 @@
 
 class Motor {
  public:
-  Motor(uint8_t pinEn, uint8_t pinIn1, uint8_t pinIn2, uint8_t ledcChannel,
-        uint32_t pwmHz, uint8_t pwmBits);
+  Motor(uint8_t pinPwm, uint8_t pinIn1, uint8_t pinIn2, uint8_t pinStby,
+        uint8_t ledcChannel, uint32_t pwmHz, uint8_t pwmBits);
 
-  // Configures the pins and leaves the motor coasting.
+  // Configures the pins, leaves the driver in standby (motor coasting).
   void begin();
 
   // duty in [-1, 1]; the sign selects the direction (+ = IN1 high).
   void drive(float duty);
-  // EN low: the bridge is off and the motor spins freely.
+  // Outputs off: the motor spins freely. Driver goes to standby.
   void coast();
-  // Both motor terminals tied together: dynamic braking.
+  // Both motor terminals shorted: dynamic braking.
   void brake();
 
   // Swap the meaning of + and - (wiring polarity).
@@ -25,10 +33,9 @@ class Motor {
   float duty() const { return duty_; }
 
  private:
-  void setDirection(int dir);  // +1, -1, 0 (both low)
   void writeDuty(float magnitude);
 
-  uint8_t en_, in1_, in2_, ch_;
+  uint8_t pwm_, in1_, in2_, stby_, ch_;
   uint32_t hz_;
   uint8_t bits_;
   bool inverted_ = false;

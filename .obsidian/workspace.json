@@ -1,0 +1,210 @@
+{
+  "main": {
+    "id": "77212635a9a5f7ad",
+    "type": "split",
+    "children": [
+      {
+        "id": "7ff2f6af791fc5e2",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "1f1f29f0ee6a1f93",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "SENTINEL_PROJECT_OVERVIEW.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "SENTINEL_PROJECT_OVERVIEW"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "5779930f6a890932",
+    "type": "split",
+    "children": [
+      {
+        "id": "c8ee2f6958f0c0b2",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "9efc6a047663acad",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorador de archivos"
+            }
+          },
+          {
+            "id": "24a82966ef57b2fe",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Buscar"
+            }
+          },
+          {
+            "id": "fccee6a82bebd8be",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Marcadores"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "eee0c0269ff27dab",
+    "type": "split",
+    "children": [
+      {
+        "id": "845f2fa649477a73",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "9939d0344ebf47f3",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "docs/FIRMWARE_LOGIC.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Enlaces entrantes"
+            }
+          },
+          {
+            "id": "c13e8041ff59db61",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "docs/FIRMWARE_LOGIC.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Enlaces salientes"
+            }
+          },
+          {
+            "id": "e4dd2cb288c19604",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiquetas"
+            }
+          },
+          {
+            "id": "4d7799c57217760e",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Todas las propiedades"
+            }
+          },
+          {
+            "id": "e9bbbdb5867ae560",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "docs/FIRMWARE_LOGIC.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Esquema"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Abrir selector rápido": false,
+      "graph:Abrir vista gráfica": false,
+      "canvas:Crear nuevo lienzo": false,
+      "daily-notes:Abrir la nota de hoy": false,
+      "templates:Insertar plantilla": false,
+      "command-palette:Abrir paleta de comandos": false,
+      "bases:Crear nueva base": false
+    }
+  },
+  "active": "1f1f29f0ee6a1f93",
+  "lastOpenFiles": [
+    "docs/bench/motor_tester.md",
+    "firmware/src/bench/motor_tester.cpp",
+    "firmware/README.md",
+    "docs/bench/servo_tester.md",
+    "docs/bench",
+    "firmware/src/bench/servo_tester.cpp",
+    "docs/hardware/bench_wiring.md",
+    "CAD/Components-importats/inserts/~$Threaded insert M3 Short.SLDPRT",
+    "CAD/Components-importats/~$Insert M2 D3.6 L4mm.SLDPRT",
+    "CAD/Components-importats/~$Insert M3 D5 L5mm.SLDPRT",
+    "CAD/Sentinel-v2/~$Shaft-Motor-v2.SLDPRT",
+    "CAD/Sentinel-v2/~$Cover-v2.SLDPRT",
+    "CAD/Components-importats/componentes_mcmaster/~$2810N3_Plastic Miter Gear_m1_20Teeth_motor.SLDPRT",
+    "CAD/Components-importats/componentes_mcmaster/~$2810N3_Plastic Miter Gear_m1_20Teeth.SLDPRT",
+    "CAD/llista material a comprar.md",
+    "CAD/Sin título.md"
+  ]
+}

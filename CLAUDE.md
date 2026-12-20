@@ -38,9 +38,11 @@ Items tagged [OPEN] or [ASSUMED] in the overview need the owner's decision.
 
 ## 4. Documentation layout
 
-- `docs/` — engineering documentation (specs, pinouts, datasheets).
-- `docs/thesis/` — only the LaTeX Master's Thesis. No thesis chapters
-  elsewhere, no non-thesis docs here.
+- `docs/` — engineering documentation that is not the thesis: dev log,
+  pinout/wiring, datasheets, bench measurements.
+- `thesis/` — only the LaTeX Master's Thesis and the project proposal. No
+  thesis chapters elsewhere, no non-thesis docs here.
+- `firmware/` — PlatformIO project (`firmware/figures/` holds hardware photos).
 - `CAD/` — local only, ignored by git.
 
 ## 5. Git
@@ -48,7 +50,12 @@ Items tagged [OPEN] or [ASSUMED] in the overview need the owner's decision.
 The owner stages, commits and pushes. Do not run `git add`, `git commit` or
 `git push`; give the commands instead. Read-only git commands are fine.
 
-## 6. Thesis PDF
+## 6. Keep agent rules in sync
+
+`CLAUDE.md` (Claude Code) and `.cursorrules` (Cursor) contain the same rules.
+When one changes, apply the same change to the other.
+
+## 7. Thesis PDF
 
 Do not compile the LaTeX thesis to PDF unless strictly needed to verify a
 structural change, and then use the lightest check possible.
@@ -57,8 +64,8 @@ structural change, and then use the lightest check possible.
 
 Run from `firmware/` (PlatformIO CLI: `~/.platformio/penv/Scripts/pio.exe`):
 
-- Build everything: `pio run -e sentinel -e bench_servo_cam -e bench_servo_pawl -e bench_motor`
-- Bench test on the board: `pio run -e bench_servo_pawl -t upload -t monitor`
+- Build everything: `pio run -e sentinel -e bench_servos -e bench_servo_cam -e bench_servo_pawl -e bench_motor`
+- Bench test on the board: `pio run -e bench_servos -t upload -t monitor`
 - Detected boards: `pio device list` (board is a CP210x, usually COM4)
 
 Always build the affected environments after changing firmware code.

@@ -15,11 +15,11 @@ Amund Skavhaug. Experimental prototype — not for loading with a person.
 ## Repository structure
 
 - `firmware/` — ESP32 firmware (PlatformIO). See `firmware/README.md`.
-- `docs/` — engineering documentation.
+- `thesis/` — the Master's Thesis and project proposal (LaTeX).
+- `docs/` — engineering documentation (not the thesis).
   - `docs/hardware/pinout.md` — ESP32 pin assignment and wiring.
   - `docs/DEV_LOG.md` — running history of decisions and changes.
-  - `docs/thesis/` — the Master's Thesis (LaTeX).
-- `figures/` — project photos (e.g. the board pinout).
+- `CLAUDE.md` / `.cursorrules` — rules for AI coding agents (same content).
 - `CAD/` — mechanical CAD (local only, not tracked in git).
 
 ## Firmware quick start

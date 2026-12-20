@@ -11,7 +11,8 @@
 
 void setup() {
   // Actuator outputs low: motor bridge disabled, no servo pulses.
-  const uint8_t outputs[] = {pins::MOTOR_ENA, pins::MOTOR_IN1, pins::MOTOR_IN2,
+  const uint8_t outputs[] = {pins::MOTOR_STBY, pins::MOTOR_PWM, pins::MOTOR_IN1,
+                             pins::MOTOR_IN2,
                              pins::SERVO_CAM, pins::SERVO_PAWL};
   for (uint8_t pin : outputs) {
     pinMode(pin, OUTPUT);

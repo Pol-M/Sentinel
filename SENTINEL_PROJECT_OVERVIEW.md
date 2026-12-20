@@ -1,6 +1,6 @@
 # Sentinel – Project Overview (for firmware development)
 
-*Last updated: 2026-12-03 (rev. 3 — pawl servo changed from SG90 to DFRobot DF9GMS). Written from the design conversations with the project owner (a master's student; thesis documents are in English, day-to-day discussion in Catalan). Read this entire file before writing any firmware. This file is the **authoritative project summary**: it is updated every time the project changes, and it wins over any other document.*
+*Last updated: 2026-12-20 (rev. 11 — motor driver board is the **SparkFun TB6612FNG**; new single-key motor tester `bench_motor` with bench stall stop; guide `docs/bench/motor_tester.md`. Rev. 10 same day: cam servo now Parallax Standard (positional), `bench_servos` for two positional servos). Written from the design conversations with the project owner (a master's student; thesis documents are in English, day-to-day discussion in Catalan). Read this entire file before writing any firmware. This file is the **authoritative project summary**: it is updated every time the project changes, and it wins over any other document.*
 
 > **How to read this document.** Every statement is tagged where it matters:
 > **[DECIDED]** = the owner chose it. **[ASSUMED]** = a working assumption, not measured. **[OPEN]** = not decided yet — ask the owner, do not guess.
@@ -29,7 +29,7 @@ The current work is the **first prototype** (3D-printed in PLA, with some metal 
  climber ── rope ──►  [ idler / pinch roller ]
                          │  (spring pushes rope into the groove)
                      ┌───▼────────────┐
-                     │  DRIVE WHEEL   │◄── gear ◄── DC MOTOR (via L298N)
+                     │  DRIVE WHEEL   │◄── gear ◄── DC MOTOR (via TB6612FNG)
                      │  V-groove 45°  │
                      │  + RATCHET     │◄── PAWL (spring-engaged, servo lifts it)
                      └───┬────────────┘
@@ -61,7 +61,7 @@ The current work is the **first prototype** (3D-printed in PLA, with some metal 
 ### 2.4 Pawl and ratchet (the wheel lock)
 - A **ratchet wheel** (sawtooth: radial locking face + ramp; teeth around the full 360°; roughly **16–24 teeth [OPEN]**) on the drive shaft and a **pawl** pivoting on the tangent through the contact point. **[DECIDED]**
 - The pawl is **spring-loaded into the engaged position**: with no power it is locked. **Fail-safe default = locked.** **[DECIDED]**
-- The **DF9GMS micro servo only lifts the pawl** (through a light rod); it never carries load. The cam has its own, separate Parallax servo.
+- The **DF9GMS micro servo only lifts the pawl** (through a light rod); it never carries load. The cam has its own, separate Parallax Standard servo.
 - **Direction logic:** the ramp lets the wheel turn freely in the **take-up** direction (rope in); the radial face blocks the **pay-out** direction. To pay out rope (lowering) the pawl must be lifted.
 - **Critical constraint:** the pawl **cannot be lifted while the wheel is loaded** (friction on the radial face is far too high for the servo). The release sequence must first **un-load the pawl** (motor takes up a few degrees of rope), then lift the pawl. **[DECIDED]**
 
@@ -75,14 +75,14 @@ The current work is the **first prototype** (3D-printed in PLA, with some metal 
 
 | Item | Spec | Notes |
 |---|---|---|
-| Microcontroller | **ESP32-WROOM-32D DevKit, 38 pins, USB-C [DECIDED]** (photo `figures/20261203_211207.jpg`) | Pin assignment in §3.1 and `docs/hardware/pinout.md`. |
+| Microcontroller | **ESP32-WROOM-32D DevKit, 38 pins, USB-C [DECIDED]** (photo `firmware/figures/20261203_211207.jpg`) | Pin assignment in §3.1 and `docs/hardware/pinout.md`. |
 | Drive motor | **GM25-370 DC gear motor, 400 rpm** (assume 12 V version **[ASSUMED]**), Ø4 mm D-shaft, **with 2-channel hall encoder [DECIDED]** | Driven through a gear pair to the wheel shaft (ratio **[OPEN]**). Encoder counts per output revolution **[OPEN]** — to be measured with the `bench_motor` test. Encoder powered at **3.3 V**. |
-| Motor driver | **L298N** (already owned) | Motor only. Drops ≈ 2–3 V. **No current sensing.** Remove the 5V-EN jumper; supply logic 5 V from a buck. `ENA` = PWM speed, `IN1/IN2` = direction, `ENA` low = coast. |
-| Servo – cam | **Parallax Standard Servo #900-00005 [DECIDED]** — drives the cam. | Torque ≈ 0.27 N·m is a recollection from the datasheet **[verify]**. **The torque for the cam is not yet confirmed sufficient** for a 100 kg design load. Needs a mechanical stop so fall shock does not reach the servo gears. |
-| Servo – pawl | **DFRobot DF9GMS** 9 g micro servo **[DECIDED, 2026-12-03 — replaces the SG90]** — lifts the pawl. | Only lifts the pawl against a light spring, never carries load. Torque, pulse range and gear material not yet checked against the datasheet **[verify]**; treat as a small servo: avoid shock and end-stop stalling. Must be the 180° positional version, not the 360° continuous-rotation one. |
+| Motor driver | **SparkFun TB6612FNG** dual H-bridge breakout, channel A used **[DECIDED, 2026-12-06 — replaces the L298N; SparkFun board confirmed 2026-12-20]** | MOSFET bridge, low voltage drop. VM 2.5–13.5 V (15 V abs. max) — a 12 V battery is fine, a battery **on charge (≈14.4 V) is not**. **1.2 A continuous / 3.2 A peak per channel**: may be tight for the GM25-370 stall current **[verify motor stall current]**; channels A+B can be paralleled for 2.4 A. Logic VCC 3.3 V. `PWMA` = speed (20 kHz), `AIN1/AIN2` = direction, `STBY` low = standby. **No current sensing.** Has thermal shutdown. Filter capacitors on board; output pins printed A01/A02. How it works and how to test it: `docs/bench/motor_tester.md`. |
+| Servo – cam | **Parallax Standard Servo (positional)** — drives the cam **[DECIDED, 2026-12-20 — replaces the continuous-rotation Parallax]**. Model assumed #900-00005 **[ASSUMED, confirm]**. | **Positional:** pulse = angle; datasheet ≈ 0.75–2.25 ms for ≈ 0–180° (`config.h` → `SERVO_CAM_CAL` = {750, 2250, 1000, 2000} **[ASSUMED, verify on bench]**). The firmware commands the angle but receives no feedback that the cam reached it. Torque ≈ 0.27 N·m is a recollection from the datasheet **[verify]**. **The torque for the cam is not yet confirmed sufficient** for a 100 kg design load. Needs a mechanical stop so fall shock does not reach the servo gears. |
+| Servo – pawl | **DFRobot DF9GMS** 9 g micro servo **[DECIDED, 2026-12-03 — replaces the SG90]** — lifts the pawl. | Only lifts the pawl against a light spring, never carries load. Torque, pulse range and gear material not yet checked against the datasheet **[verify]**; treat as a small servo: avoid shock and end-stop stalling. Must be the 180° positional version: owner confirmed on 2026-12-20 that the pawl servo is positional (model assumed still the DF9GMS **[confirm]**). |
 | Load cell | S-type, ~200 kg, **[to be bought]** | With HX711, 3.3 V. |
 | Battery | **Biltema 80-424, 12 V / 1.2 Ah VRLA** (rests at 12.8 V) | Cut-off ≈ **10.5 V**. Fuse **3–5 A**. A load test is still needed. |
-| Regulators | **Buck converters (D24V22F5, 5 V)**: one for servo(s), one for ESP32/logic | The servo must have its own 5 V supply. |
+| Regulator | **DFRobot DFR0379** buck (LM2596), 4–40 V in, 1.25–37 V adjustable out, 3 A / 20 W, with display **[DECIDED, 2026-12-04]** — **one buck feeds both the ESP32 and the servos** at 5.0 V | Set to 5.0 V before connecting anything. Servo peaks can brown-out the ESP32 on a shared rail: bulk capacitor ≈ 1000 µF at the servos. |
 | Battery monitor | Voltage divider **47 kΩ + 10 kΩ** into an ADC pin | Use an **ADC1** pin (on classic ESP32 the plan was GPIO 35, input-only). Avoid ADC2 when Wi-Fi is active. |
 
 ### 3.1 Pin assignment (ESP32-WROOM-32D) [DECIDED, 2026-12-03]
@@ -93,11 +93,11 @@ Source of truth in code: `firmware/include/pins.h`; wiring notes in `docs/hardwa
 |---|---|
 | Cam servo (Parallax) signal | 26 |
 | Pawl servo (DF9GMS) signal | 27 |
-| L298N ENA (PWM) / IN1 / IN2 | 25 / 33 / 32 |
+| TB6612FNG PWMA / AIN1 / AIN2 / STBY | 25 / 33 / 32 / 23 |
 | Motor encoder A / B | 18 / 19 |
 | HX711 DOUT / SCK (planned) | 16 / 17 |
 | Battery divider ADC (planned) | 35 (ADC1) |
-| Free | 4, 13, 21, 22, 23, 34, 36, 39 |
+| Free | 4, 13, 21, 22, 34, 36, 39 |
 
 Avoided: 6–11 (flash), 0/2/5/12/15 (strapping), 1/3 (USB serial), 14 (PWM burst at boot).
 
@@ -107,15 +107,24 @@ Avoided: 6–11 (flash), 0/2/5/12/15 (strapping), 1/3 (USB serial), 14 (PWM burs
 
 ## 4. What the firmware needs to do (high level)
 
+> **Detailed behaviour, state machine and the full question/answer log live in `docs/FIRMWARE_LOGIC.md`.** Decisions so far (2026-12-03):
+> - **Both lead and top-rope** are in scope; **lead is developed first**. In lead the pawl is lifted while paying out, so fall detection + pawl drop time is critical.
+> - Device sits **on the ground**, anchored through spring + load cell.
+> - Wireless remote = **future work**. Prototype has **wired buttons**: Mode/Start, Lower (held, dead-man), Stop/lock.
+> - Feedback: **LEDs** (buzzer if available; display maybe later).
+> - **Cam open while climbing, closed on a fall** — to be validated by reaction-time tests; fallback is "lightly touching".
+> - After a fall: **resume with the button** in v1; automatic resume later.
+
+
 Nothing below is fully specified. It is the **intended scope** — turn it into a concrete design only after confirming each point with the owner.
 
 1. **Read tension** from the load cell (HX711) continuously, with filtering, tare and a calibration factor stored in non-volatile memory.
-2. **Feed / take up rope** by driving the motor through the L298N (PWM + direction): give rope when the climber moves up (low tension, slack to avoid pulling the climber), take it in when slack builds.
+2. **Feed / take up rope** by driving the motor through the TB6612FNG (PWM + direction + standby): give rope when the climber moves up (low tension, slack to avoid pulling the climber), take it in when slack builds.
 3. **Detect a fall** (a rapid rise in tension) and **react**: engage/close the cam via the servo and let the pawl lock the wheel. **Detection thresholds, rate-of-change limits and timing are [OPEN] and must be defined from measurements.**
-4. **Control the cam servo (Parallax)** (positioning, with the mechanical stop taking the load) and the **pawl servo (DF9GMS)** (lift only). They are two independent servos with separate PWM outputs and separate endpoint calibration.
+4. **Control the cam servo (Parallax Standard, positional)** (with the mechanical stop taking the load) and the **pawl servo (DF9GMS)** (lift only). They are two independent servos with separate PWM outputs and separate endpoint calibration.
 5. **Lowering sequence:** un-load the pawl (motor takes up slightly) → lift pawl → pay out rope under control → re-engage pawl.
 6. **Monitor the battery** and enter a safe state when voltage is low.
-7. **Fault handling:** sensor failure, brown-out, communication loss, over-tension, motor stall (no current sensor: infer from other signals **[OPEN]**).
+7. **Fault handling:** sensor failure, brown-out, communication loss, over-tension, motor stall (no current sensor: infer from encoder vs. commanded duty **[OPEN]**).
 
 ### Suggested architecture (a proposal, not a decision)
 - A simple **finite state machine**, for example: `BOOT → SELF_CHECK → IDLE/HOLD → FEED → TAKE_UP → FALL_ARREST → LOWER → FAULT`.
@@ -139,19 +148,21 @@ Nothing below is fully specified. It is the **intended scope** — turn it into 
 
 ## 6. Current status and what is still unknown
 
-**Done / decided:** overall concept; board (ESP32-WROOM-32D) and pin assignment; Parallax = cam, DF9GMS = pawl; motor with hall encoder; firmware toolchain and folder structure (§8); wheel geometry (α = 45°, θ ≈ 160°); cam with β = 13° log-spiral face; pawl-and-ratchet principle with fail-safe spring; pinch idler with compression spring; load cell between ground spring and device; battery and regulator plan; most 3D-printing and assembly details; the log-spiral cam face already modelled in SolidWorks.
+**Done / decided:** overall concept; board (ESP32-WROOM-32D) and pin assignment; Parallax Standard (positional) = cam, DF9GMS = pawl; motor with hall encoder; firmware toolchain and folder structure (§8); wheel geometry (α = 45°, θ ≈ 160°); cam with β = 13° log-spiral face; pawl-and-ratchet principle with fail-safe spring; pinch idler with compression spring; load cell between ground spring and device; battery and regulator plan; most 3D-printing and assembly details; the log-spiral cam face already modelled in SolidWorks.
 
 **Open items that affect the firmware:**
+- **Cam position** — closed 2026-12-20: the cam servo is now positional (commanded angle). Whether an end switch on the cam is also needed to confirm closure is still open.
 - Encoder **counts per output revolution** (measure on the bench).
-- The servo travel mapping (cam ≈ 67° of rotation → servo angle through the horn/linkage geometry; pawl lift angle).
-- **Servo power budget:** both servos on the same 5 V buck; check the buck's current rating against their combined stall/peak current, and avoid driving both against end stops at once.
+- The servo travel mapping (cam ≈ 67° of rotation → servo rotation through the horn/linkage geometry, depends on the item above; pawl lift angle). Cam and pawl servo end points to measure (`bench_servos`).
+- **Power budget:** ESP32 + both servos share the DFR0379 (3 A max); check combined servo stall current, avoid driving both against end stops at once, and watch for ESP32 brown-out resets.
 - **Cam default state** when unpowered (open or closed) and how it is restored.
 - **Fall detection** criteria and reaction time budget.
 - **Gear ratio** and the real motor speed/torque at the wheel; rope speed limits.
 - **Spring-to-ground** stiffness and expected **peak fall force** (determines load-cell range and thresholds).
 - **Measured μ** of the rope on the wheel and cam.
-- User interface, logging and communication needs.
-- Whether current sensing will be added.
+- Logging medium for tests; pins for buttons/LEDs (proposal in `docs/FIRMWARE_LOGIC.md` §9).
+- GM25-370 stall current vs. TB6612FNG limits (1.2 A cont. / 3.2 A peak per channel); parallel channels if needed.
+- Battery state of charge / load test (guide in `docs/hardware/bench_wiring.md`).
 
 ## 7. Practical notes for Claude Code
 - Ask the owner before assuming anything tagged **[OPEN]** or **[ASSUMED]**.
@@ -164,22 +175,25 @@ Nothing below is fully specified. It is the **intended scope** — turn it into 
 
 ## 8. Firmware structure and status [DECIDED, 2026-12-03]
 
+Repository layout: `firmware/` (PlatformIO), `thesis/` (LaTeX thesis + proposal), `docs/` (dev log, pinout, engineering notes), `CAD/` (local only). Agent rules: `CLAUDE.md` and `.cursorrules` (same content).
+
 The PlatformIO project lives in **`firmware/`** (open `firmware/` or `Sentinel.code-workspace` in VS Code).
 
 ```
 firmware/
-├── platformio.ini   # envs: sentinel (main) + bench_servo_cam, bench_servo_pawl, bench_motor
+├── figures/         # hardware photos (board pinout)
+├── platformio.ini   # envs: sentinel (main) + bench_servos, bench_servo_cam, bench_servo_pawl, bench_motor
 ├── include/         # pins.h (GPIO map), config.h (constants, calibration, limits)
 ├── src/
 │   ├── main.cpp     # main firmware — skeleton only (all actuator outputs held low)
 │   ├── app/         # (to come) state machine, control task, safety
 │   ├── console/     # (to come) serial debug/calibration console
 │   └── bench/       # bench test programs, one PlatformIO env each
-├── lib/             # ServoPwm, Motor (L298N), MotorEncoder (x4 quadrature, interrupts);
+├── lib/             # ServoPwm, Motor (TB6612FNG), MotorEncoder (x4 quadrature, interrupts);
 │                    # to come: LoadCell, Battery, Storage, Logic (host-testable)
 └── test/            # (to come) unit tests, `pio test -e native`
 ```
 
-**Status:** all four environments compile. Nothing has been run on hardware yet. Next steps: run the three bench tests, record the servo end points (`config.h` → `SERVO_CAM_CAL`, `SERVO_PAWL_CAL`) and the encoder counts per output revolution (`ENC_COUNTS_PER_OUTPUT_REV`).
+**Status:** all five environments compile. `bench_servos` has been run on hardware with both positional servos (works; 2026-12-20). The motor test has not been run on hardware yet. Servo end points are found with `bench_servos` (both servos, single-key control, guide in `docs/bench/servo_tester.md`); `bench_servo_cam` / `bench_servo_pawl` are the older line-command versions. The motor is tested with `bench_motor` (single-key, guide `docs/bench/motor_tester.md`): signed duty with the arrows, run/stop, 2 s timed run, coast/brake, encoder count, counts/s, peak, output rpm once counts/rev is known. `bench_servos` treats both servos as positional: mark MIN/MAX ends, travel in µs and nominal degrees, slow sweep (`g`) and full-speed jump between the marks (`j`). Next steps: run the servo and motor bench tests, record the cam and pawl end points (`SERVO_CAM_CAL`, `SERVO_PAWL_CAL`) and the encoder counts per output revolution (`ENC_COUNTS_PER_OUTPUT_REV`).
 
-**Bench-only limits** (not device thresholds): motor duty capped at 60 %, each run auto-stops after ≤ 10 s; servo pulses start narrow (1000–2000 µs) and can be widened from the console within 500–2500 µs.
+**Bench-only limits** (not device thresholds): motor duty capped at 60 %, each run auto-stops after ≤ 10 s, and `bench_motor` stops a run when the encoder sees no motion for 500 ms at ≥ 20 % duty **[ASSUMED, to confirm]**; servo pulses start narrow (1000–2000 µs) and can be widened from the console within 500–2500 µs (`bench_servos` moves freely within 500–2500 µs and only displays the `config.h` limits).

@@ -2,7 +2,7 @@
 //
 //   pio run -e bench_servo_pawl -t upload -t monitor
 //
-// Wiring: signal -> GPIO 27 (pins::SERVO_PAWL), red -> servo 5 V buck,
+// Wiring: signal -> GPIO 27 (pins::SERVO_PAWL), red -> 5 V (DFR0379 buck),
 //         brown/black -> GND shared with the ESP32.
 // Small micro servo: do not hold it against an end stop. If it buzzes
 // at an end, reduce the limit (min/max) until it is quiet.

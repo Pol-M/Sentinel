@@ -1,7 +1,7 @@
 # Sentinel — ESP32 pinout
 
 Board: **ESP32-WROOM-32D DevKit, 38 pins, USB-C** (photo:
-`figures/20261203_211207.jpg`). The firmware source of truth is
+`firmware/figures/20261203_211207.jpg`). The firmware source of truth is
 `firmware/include/pins.h`; keep this table in sync with it.
 
 ## Board header (as printed on the silkscreen)
@@ -32,17 +32,18 @@ Board: **ESP32-WROOM-32D DevKit, 38 pins, USB-C** (photo:
 
 | Function | GPIO | Status | Notes |
 |---|---|---|---|
-| Cam servo (Parallax #900-00005) signal | 26 | in use | servo powered from its own 5 V buck, common GND |
-| Pawl servo (DF9GMS) signal | 27 | in use | same 5 V servo buck |
-| L298N ENA (PWM) | 25 | in use | remove ENA jumper; 10 kΩ pull-down to GND recommended (pin floats during reset) |
-| L298N IN1 | 33 | in use | |
-| L298N IN2 | 32 | in use | |
+| Cam servo (Parallax Standard Servo, positional) signal | 26 | in use | servo 5 V from the DFR0379 buck, common GND |
+| Pawl servo (DF9GMS) signal | 27 | in use | same DFR0379 5 V rail |
+| TB6612FNG PWMA | 25 | in use | PWM, 20 kHz |
+| TB6612FNG AIN1 | 33 | in use | direction |
+| TB6612FNG AIN2 | 32 | in use | direction |
+| TB6612FNG STBY | 23 | in use | high = enabled; 10 kΩ pull-down to GND recommended (pin floats during reset) |
 | Motor encoder A | 18 | in use | encoder VCC = **3.3 V** (outputs not 5 V-safe for the ESP32) |
 | Motor encoder B | 19 | in use | |
 | HX711 DOUT | 16 | planned | |
 | HX711 SCK | 17 | planned | |
 | Battery voltage (47k/10k divider) | 35 | planned | ADC1_CH7; 12.8 V → ≈2.24 V at the pin |
-| Free | 4, 13, 21, 22, 23, 34, 36, 39 | — | 21/22 kept for I²C if needed |
+| Free | 4, 13, 21, 22, 34, 36, 39 | — | 21/22 kept for I²C if needed |
 
 ## Pins avoided and why
 
@@ -55,7 +56,15 @@ Board: **ESP32-WROOM-32D DevKit, 38 pins, USB-C** (photo:
 
 ## Power
 
-- 12 V battery → fuse (3–5 A) → L298N motor supply.
-- 12 V → buck 5 V #1 → ESP32 `5V` pin (logic) and L298N 5 V logic (5V-EN jumper removed).
-- 12 V → buck 5 V #2 → both servos.
-- All grounds common.
+- 12 V battery → fuse (2–3 A) → TB6612FNG `VM` (motor power; VM max 13.5 V recommended, 15 V absolute — **never run with a charger connected**).
+- 12 V → **DFR0379** buck (LM2596, adjustable, 3 A max) set to **5.0 V** →
+  ESP32 `5V` pin + both servos.
+  - **Set and check 5.0 V on the DFR0379 display/multimeter BEFORE
+    connecting the ESP32.** It is adjustable up to 37 V and a wrong setting
+    destroys the board.
+  - Servo current peaks on the same rail can reset the ESP32 (brown-out):
+    add a large electrolytic capacitor (≈ 1000 µF, ≥ 10 V) at the servo
+    supply and keep servo and ESP32 wires separate back to the buck.
+- TB6612FNG logic `VCC` → ESP32 **3.3 V** (VCC range 2.7–5.5 V).
+- All grounds common (battery −, buck, TB6612FNG, ESP32, servos).
+- Step-by-step bench wiring: `docs/hardware/bench_wiring.md`.

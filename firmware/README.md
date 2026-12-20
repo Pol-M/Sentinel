@@ -21,7 +21,7 @@ firmware/
 │   └── bench/            # bench test programs, excluded from the main build
 ├── lib/                  # one folder per hardware module
 │   ├── ServoPwm/         # 50 Hz servo on LEDC
-│   ├── Motor/            # L298N channel: PWM + direction, coast, brake
+│   ├── Motor/            # TB6612FNG channel: PWM + direction + standby, coast, brake
 │   ├── MotorEncoder/     # hall quadrature encoder, x4, interrupts
 │   └── (to come) LoadCell/, Battery/, Storage/, Logic/
 └── test/                 # (to come) unit tests (pio test -e native)
@@ -33,10 +33,11 @@ Each one is its own environment; it replaces the main firmware on the board.
 
 | Command | Tests |
 |---|---|
-| `pio run -e bench_servo_cam -t upload -t monitor` | Parallax servo (cam), GPIO 26 |
-| `pio run -e bench_servo_pawl -t upload -t monitor` | DF9GMS servo (pawl), GPIO 27 |
-| `pio run -e bench_motor -t upload -t monitor` | GM25-370 motor via L298N + encoder |
+| `pio run -e bench_servos -t upload -t monitor` | **both servos, keyboard control (preferred)** — guide: `docs/bench/servo_tester.md` |
+| `pio run -e bench_servo_cam -t upload -t monitor` | Parallax Standard servo (cam), GPIO 26 (older line-command test) |
+| `pio run -e bench_servo_pawl -t upload -t monitor` | DF9GMS servo (pawl), GPIO 27 (older line-command test) |
+| `pio run -e bench_motor -t upload -t monitor` | GM25-370 motor via SparkFun TB6612FNG + encoder, keyboard control — guide: `docs/bench/motor_tester.md` |
 | `pio run -e sentinel -t upload` | main firmware |
 
-Send `?` in the serial monitor for the command list of each test.
+`bench_servos` shows its keys on screen. In the other tests, send `?` for the command list.
 Test actuators unmounted (servo horns free, motor without wheel) first.
