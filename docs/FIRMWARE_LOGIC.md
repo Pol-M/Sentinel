@@ -171,7 +171,17 @@ time. Consequences:
   filtering) + pawl servo travel + cam servo travel. Must be measured early,
   because it also decides Q4 (cam open vs. lightly touching).
 
-## 5. Software structure [PROPOSED]
+## 4.11 Implemented so far: main program v0.1 (2026-12-21)
+
+A first, simplified version runs the modes IDLE / CLIMB / FEED / LOWER /
+FALL / FAULT with a simulated load cell and keyboard commands. It differs
+from the proposal above on purpose (owner's choices for a simple start):
+in CLIMB the pawl is lifted and the motor pays out 5 turns when rope is
+pulled; in LOWER the pawl stays engaged and only the cam moves, under PID
+control of the tension; resume after a fall is a key → CLIMB. Details:
+`docs/MAIN_PROGRAM.md`.
+
+## 5. Software structure [PROPOSED → partly implemented 2026-12-21: `lib/Logic`, `lib/Pid`, `lib/TensionSim`, `src/app`, `src/console`]
 
 - **Core 1 — control task** at a fixed period (e.g. 500 Hz for encoder
   speed and servos; tension updates at 80 Hz). Runs the state machine.

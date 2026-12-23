@@ -57,7 +57,7 @@ If the screen looks wrong, press **r**. Exit the monitor with **Ctrl+C**.
 | **x** | **ALL servos OFF** |
 | **r** | redraw the screen |
 
-Tester range: 500–2500 µs for both servos. The `config.h` limits are only
+Tester range: 500–2600 µs for both servos (`SERVO_US_ABS_MIN/MAX` in `config.h`; MAX widened from 2500 by the owner on 2026-12-21 to reach the MAX end). The `config.h` limits are only
 shown, they do not block the keys.
 
 ## 4. Reading the screen
@@ -122,6 +122,8 @@ shown, they do not block the keys.
 |---|---|
 | Servo keeps turning round and round | It is a continuous-rotation servo, not a positional one: swap it |
 | Servo buzzes at a mark | The mark is past its stop: move back until quiet and re-mark |
+| Servo does not go past ≈ 2500 µs | Check the panel. If it shows 2600 µs and the servo does not move further, that is the servo's own electronic limit (its pulse range ends there): the firmware is sending 2600. If the panel never goes above 2500, the board still has the old program: upload again |
+| Screen stops updating | Fixed 2026-12-21 (only changed lines are sent now). In a Windows console a click inside the window pauses the output: press ESC / right-click, then **r** |
 | Strange characters like `←[2J` | The monitor does not support ANSI codes. Use `pio device monitor` in the VS Code terminal or Windows Terminal |
 | Keys do nothing | Another monitor is open, or a line-based monitor is used. Use the command in §2 |
 | Arrows do nothing | Use **a / d** and **w / s** |

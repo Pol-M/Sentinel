@@ -1,25 +1,80 @@
-// Sentinel — main firmware entry point.
+// Sentinel - main program v0.1 (simple version, simulated load cell).
 //
-// Not implemented yet: the state machine, control loop and serial console
-// will live in src/app/ and src/console/ (see firmware/README.md).
-// For now this only puts every actuator output in a defined idle state.
-// Bench tests for individual parts are in src/bench/ (own PlatformIO envs).
+//   pio run -e sentinel -t upload -t monitor
+//
+// User guide: docs/MAIN_PROGRAM.md. Structure:
+//   lib/Logic       Controller: state machine (IDLE, CLIMB, FEED, LOWER,
+//                   FALL, FAULT). No Arduino code.
+//   lib/Pid         PID used by LOWER for the cam. No Arduino code.
+//   lib/TensionSim  simulated load cell (until the HX711 is fitted).
+//   src/app/        Hardware: servos, motor, encoder (the only pin user).
+//   src/console/    serial keys, status panel, CSV graph mode.
+//
+// Every CONTROL_PERIOD_MS (20 ms): read encoder + tension -> controller ->
+// actuators -> console. Keys are read as soon as they arrive.
+//
+// Not yet: real load cell, buttons/LEDs, battery monitor, watchdog, second
+// core. This is a bench prototype: nothing here is a validated safety
+// function.
 
 #include <Arduino.h>
+#include <Controller.h>
+#include <TensionSim.h>
 
-#include "pins.h"
+#include "app/Hardware.h"
+#include "config.h"
+#include "console/Console.h"
 
-void setup() {
-  // Actuator outputs low: motor bridge disabled, no servo pulses.
-  const uint8_t outputs[] = {pins::MOTOR_STBY, pins::MOTOR_PWM, pins::MOTOR_IN1,
-                             pins::MOTOR_IN2,
-                             pins::SERVO_CAM, pins::SERVO_PAWL};
-  for (uint8_t pin : outputs) {
-    pinMode(pin, OUTPUT);
-    digitalWrite(pin, LOW);
-  }
-  Serial.begin(115200);
-  Serial.println(F("Sentinel firmware skeleton — no control logic yet."));
+namespace {
+
+const logic::Params kParams = {
+    cfg::FEED_TRIGGER_COUNTS,
+    static_cast<int32_t>(cfg::FEED_TURNS * cfg::ENC_COUNTS_PER_OUTPUT_REV),
+    cfg::FEED_DUTY_PCT / 100.0f,
+    cfg::FEED_TIMEOUT_MS,
+    cfg::FEED_STALL_MS,
+    cfg::LOWER_SETTLE_MS,
+    cfg::CAM_LOWER_MAX_OPEN,
+    {cfg::LOWER_PID_KP, cfg::LOWER_PID_KI, cfg::LOWER_PID_KD},
+    cfg::LOWER_SETPOINT_N,
+};
+
+Hardware hw;
+TensionSim sim({cfg::SIM_TAU_S, cfg::SIM_CAM_RELEASE, cfg::SIM_NOISE_N,
+                cfg::SIM_DRIFT_N});
+logic::Controller controller(kParams);
+Console console(controller, sim, hw);
+
+uint32_t lastStepMs = 0;
+
+logic::Inputs readInputs() {
+  return {millis(), hw.encoderCount(), sim.tension()};
 }
 
-void loop() {}
+}  // namespace
+
+void setup() {
+  hw.begin();  // pawl engaged, cam closed, motor off
+  console.begin();
+  lastStepMs = millis();
+  controller.begin(readInputs());
+  hw.apply(controller.outputs());
+}
+
+void loop() {
+  console.poll(readInputs());
+  // Commands take effect at once, not only at the next control step.
+  hw.apply(controller.outputs());
+
+  const uint32_t now = millis();
+  if (now - lastStepMs >= cfg::CONTROL_PERIOD_MS) {
+    const float dt = (now - lastStepMs) / 1000.0f;
+    lastStepMs = now;
+    const logic::Outputs& prev = controller.outputs();
+    sim.update(dt, prev.camOpen, controller.mode() == logic::Mode::Lower);
+    const logic::Inputs in = readInputs();
+    hw.apply(controller.update(in));
+    console.afterControlStep(in);
+  }
+  delay(1);
+}

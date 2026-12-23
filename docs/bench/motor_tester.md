@@ -1,6 +1,6 @@
 # Motor + SparkFun TB6612FNG — how it works and how to test it
 
-*Created 2026-12-20. Program: `firmware/src/bench/motor_tester.cpp`,
+*Created 2026-12-20, updated 2026-12-21 (output and motor rpm, gear ratio, keys k / m / e; screen no longer freezes). Program: `firmware/src/bench/motor_tester.cpp`,
 PlatformIO env `bench_motor`. Library: `firmware/lib/Motor` (driver),
 `firmware/lib/MotorEncoder` (encoder). Wiring overview:
 `docs/hardware/bench_wiring.md` §3.*
@@ -91,9 +91,38 @@ with two outputs, A and B, 90° out of phase. Each edge on A or B is one
 
 - **Power the encoder from 3.3 V**, never 5 V: its outputs go up to its
   supply voltage and the ESP32 inputs are not 5 V tolerant.
-- The number of counts per turn of the **output** shaft (after the gearbox)
-  is not known yet (`config.h` `ENC_COUNTS_PER_OUTPUT_REV = 0`). Measure it
-  as in §6 C; then the tester also shows output rpm.
+- **Why the count grows so fast:** the encoder magnet is on the **motor**
+  shaft, *before* the gearbox. The motor spins many times for each turn of
+  the output shaft, and every motor turn gives several pulses on A and on
+  B, each counted 4 times (both edges of both channels):
+
+  `counts per output turn = pulses per motor turn × 4 × gear ratio`
+
+  Example only (the real values of this motor are not known): 11 pulses ×
+  4 × 1:20 = 880 counts per output turn; at 300 rpm on the output that is
+  880 × 300 / 60 = 4400 counts/s. This high resolution is good: it lets the
+  firmware measure small rope movements.
+- **From counts to rpm** (two calibration numbers, both in `config.h`):
+
+  | Speed | Formula | Calibration number |
+  |---|---|---|
+  | output shaft | counts/s × 60 / counts per **output** turn | `ENC_COUNTS_PER_OUTPUT_REV` = **923** (measured 920 and 925 by hand, 2026-12-21) |
+  | motor shaft | counts/s × 60 / counts per **motor** turn | `ENC_COUNTS_PER_MOTOR_REV` = 4 × encoder PPR — **unknown yet** |
+  | gear ratio | counts per output turn / counts per motor turn | follows from the two above |
+
+- **Important:** there is only **one** encoder, on the motor shaft. The
+  motor rpm and the output rpm are the *same measurement* divided by two
+  different numbers, so the gear ratio cannot come out of a speed
+  comparison: it comes from the two calibrations. To know the gear ratio we
+  need the counts per **motor** turn, which is fixed by the encoder:
+  - from the **label / datasheet**: the encoder PPR (pulses per motor turn
+    on one channel). Type it with `N e` (e.g. `11 e`);
+  - or **measure it**: turn the encoder **magnet disc** at the back of the
+    motor N full turns by hand (`z`, turn, `N m`). The disc is small, so
+    mark it with a pen.
+- Hint, not a measurement: these encoders often have 11 PPR
+  (44 counts per motor turn). With 923 counts per output turn that would
+  give a gearbox of ≈ 1 : 21.0. Confirm with `e` / `m` before using it.
 
 ## 5. The tester (`bench_motor`)
 
@@ -115,6 +144,9 @@ applied while running.
 | **0** | duty to 0 % |
 | **z** | encoder count to 0 |
 | **i** | invert the motor direction (if "forward" turns the wrong way) |
+| *N* **k** | counts per **output** turn: after **z** and *N* hand turns of the output shaft, type *N* then **k** (**k** alone = 1 turn) |
+| *N* **m** | counts per **motor** turn: after **z** and *N* hand turns of the encoder magnet disc, type *N* then **m** |
+| *N* **e** | counts per motor turn from the encoder **PPR** on the label: type the PPR then **e** (e.g. `11 e` → 44) |
 | **r** | redraw the screen |
 
 While running, the arrows change the duty live.
@@ -124,13 +156,34 @@ Screen:
 ```
  State:  RUNNING    duty  +30 %   time  3.2 / 10.0 s
    REV -60 % [                    |=========#          ] +60 % FWD   step 5 %
- Encoder: count     12345    speed     4120 counts/s    output ?  (counts/rev not set)
-          peak      4180 counts/s (...)    errors 0
-          last run: 8210 counts in 2.00 s
-```
 
-`errors` counts impossible A/B transitions (missed edges or noise). It
-should stay at 0 or very low.
+ Encoder count     12345   =     13.37 output turns   =     280.6 motor turns     errors 0
+
+ Speed               counts/s     OUTPUT rpm    MOTOR rpm
+   now           4120        267.8         5618.2
+   1 s avg       4098        266.4         5588.2
+   peak          4180        271.7         5700.0
+   run avg       4105        266.8         5597.7
+            last run (2.00 s, 8210 counts)
+
+ Counts per OUTPUT turn:   923.0  (config.h)
+ Counts per MOTOR  turn:    44.0  (typed: 11 PPR x 4)
+ Gear ratio: 1 : 20.98   (21.0 motor turns per output turn; encoder 11.00 PPR)
+```
+(Numbers are only an example; 11 PPR is not confirmed.)
+
+- `now` = speed over the last 0.1 s (jumpy), `1 s avg` = over the last
+  second (use this one to read the speed), `peak` = highest of the run,
+  `run avg` = whole last run (includes the start-up, so a bit lower).
+- `?` = that calibration number is not set yet.
+- Negative rpm = reverse.
+- `errors` counts impossible A/B transitions (missed edges or noise). It
+  should stay at 0 or very low.
+- Values set with **k / m / e** are lost on reset; the panel then shows
+  the `config.h` lines to copy.
+- The screen updates 4 times per second and only re-sends the lines that
+  changed; every 3 s it re-sends all lines in case the terminal missed
+  something. **r** clears and redraws everything.
 
 **Bench protections** (bench only, not device thresholds; values in
 `config.h`, marked [ASSUMED]): duty ≤ 60 %, each run ≤ 10 s, and a run
@@ -156,22 +209,36 @@ stops if the encoder sees **no motion for 500 ms at ≥ 20 % duty**.
 6. Note the real direction of "forward" on the output shaft. **i** swaps it.
 7. Try −20 % (reverse): `count` goes down.
 
-**C. Counts per output revolution**
-8. Motor stopped (coast, it turns freely by hand). Put a mark on the output
-   shaft. **z**, then turn the **output shaft exactly one turn** by hand
-   (several turns and divide is more accurate). Read `count`. Write it
-   down / put it in `config.h` `ENC_COUNTS_PER_OUTPUT_REV`.
+**C. Counts per output revolution (needed for rpm)**
+8. Motor stopped (**x**: coast, it turns freely by hand). Put a tape flag
+   or pen mark on the output shaft and a reference mark on the frame.
+9. **z**, then turn the **output shaft** by hand **5 full turns** (more
+   turns = smaller error from not stopping exactly on the mark).
+10. Type `5`, then **k**. The panel shows the counts per output rev and the
+    `config.h` line; rpm appears everywhere. Repeat once to check (values
+    should agree within ≈ 1 %).
+11. Send the value (or copy the line into `config.h`), so it stays after a
+    reset. Measured with **k** it is lost on reset.
+    *Done 2026-12-21: 920 and 925 → 923 in `config.h`.*
+11b. **Counts per motor turn** (for motor rpm and the gear ratio): read the
+    PPR on the encoder board / seller page and type `PPR e`, **or** **z**,
+    turn the encoder magnet disc 5 turns by hand, `5 m`. Ideally do both:
+    they must agree (m ≈ 4 × PPR).
+12. **Cross-check with a real rotation:** **z**, run forward at 30 % with
+    SPACE and stop after a few seconds; count the turns of the flag by eye
+    (or film it) and compare with `output turns`. Or run **g** (2 s) and
+    film the flag: turns in the video ÷ 2 s × 60 = rpm.
 
 **D. Speed vs duty**
-9. For 20, 30, 40, 50, 60 % press **g** (2 s run) and note `peak` counts/s
-   (or rpm once counts/rev is set). This gives the speed curve of the
-   motor without load.
-10. Compare coast (**x**) and brake (**b**) while running: how fast does it
+13. For 20, 30, 40, 50, 60 % press **SPACE**, wait ≈ 2 s until it is
+    steady, read the **1 s avg rpm**, press **x**. This gives the speed
+    curve of the motor without load.
+14. Compare coast (**x**) and brake (**b**) while running: how fast does it
     stop?
 
 **E. Current (optional, with a multimeter)**
-11. Multimeter on the 10 A range **in series with the fuse** (`VM` line).
-    Note the current at each duty of step 9. Do **not** stall the motor to
+15. Multimeter on the 10 A range **in series with the fuse** (`VM` line).
+    Note the current at each duty of step 13. Do **not** stall the motor to
     measure stall current with this driver.
 
 Send the numbers (start duty, counts/rev, speed per duty, current) to be
@@ -187,4 +254,5 @@ recorded in `config.h` and the overview.
 | `errors` grows quickly | Noisy encoder wires: keep them short and away from the motor wires |
 | Motor stops by itself, board hot | Thermal shutdown / over-current: stop, let it cool |
 | ESP32 resets when the motor starts | Ground or supply problem: common GND, motor wires separate from logic wires |
+| Screen stops updating | Fixed 2026-12-21 (the old version re-sent the whole screen too often for 115200 baud). If it still happens: in a Windows console, clicking inside the window starts a text selection that **pauses the output** — press ESC or right-click; press **r** to redraw |
 | Strange characters like `←[2J` | Monitor without ANSI support: use the VS Code terminal or Windows Terminal |

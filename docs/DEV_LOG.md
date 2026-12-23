@@ -1002,3 +1002,110 @@ the motor test is next on the bench.
   find the MAX physical limit.
 - Run `bench_motor`; record start duty, counts per output revolution
   (`ENC_COUNTS_PER_OUTPUT_REV`), speed vs duty and running current.
+
+---
+
+## 2026-12-21 — Motor tester measures rpm; servo tester bound 2600 µs
+
+**Summary:**
+- Owner ran `bench_motor` on hardware: it works. Asked for real rpm and why
+  the encoder count grows so fast (answer: the encoder is on the motor
+  shaft before the gearbox; counts per output turn = pulses per motor turn
+  × 4 × gear ratio).
+- `motor_tester.cpp`: new key **k** — after `z` and N hand turns of the
+  output shaft, type N then `k` → counts per output rev measured on the
+  bench (runtime value; panel shows the `config.h` line to copy). `0` alone
+  still sets duty 0; other digits are the number of turns. Panel now shows
+  output turns, speed now (0.1 s), 1 s average and peak in counts/s and
+  output rpm, and the last run's turns and average rpm.
+- Owner widened `SERVO_US_ABS_MAX` from 2500 to 2600 µs in `config.h`
+  (servos did not reach their MAX physical end). Recorded in the overview
+  and the servo guide.
+- Docs: `docs/bench/motor_tester.md` (why counts are high, counts → rpm,
+  procedure with k and a visual cross-check), overview rev. 12. All five
+  envs build, no warnings.
+
+**Follow-ups:**
+- Measure counts per output rev (5 turns, `5 k`, repeat), cross-check by
+  eye/video, put the value in `config.h` `ENC_COUNTS_PER_OUTPUT_REV`.
+- Speed vs duty curve (1 s avg rpm at 20–60 %).
+- Still to confirm: bench stall-stop values (500 ms, 20 %).
+
+---
+
+## 2026-12-21 — Encoder 923 counts/output rev; motor rpm + gear ratio; screen freeze fixed
+
+**Summary:**
+- Owner measured counts per output revolution by hand with `k`: 920 and
+  925 → `ENC_COUNTS_PER_OUTPUT_REV = 923` in `config.h` [MEASURED].
+- New `ENC_COUNTS_PER_MOTOR_REV` (= 4 × encoder PPR) [OPEN, 0].
+  `bench_motor` now shows OUTPUT and MOTOR rpm (now / 1 s avg / peak / run
+  average), output and motor turns, and the gear ratio = counts per output
+  turn / counts per motor turn. New keys: `N m` (z, turn the encoder magnet
+  disc N turns, m) and `N e` (encoder PPR from the label). Note: with a
+  single encoder on the motor shaft, the gear ratio cannot come from a
+  speed comparison, only from the two calibrations. If the encoder is
+  11 PPR, the ratio is ≈ 1:21 (not confirmed).
+- **Screen freeze fix:** the testers re-sent the full panel (~1.5 kB) up
+  to 10–25 times per second; at 115200 baud (~11 kB/s) the link was
+  saturated, the loop blocked in Serial writes and the terminal fell
+  behind. New `src/bench/ansi_screen.h`: re-sends only the changed lines,
+  4 kB TX buffer, all lines re-sent every 3 s to repair the terminal.
+  Motor panel updates 4×/s (immediately after a key). Used by
+  `bench_servos` and `bench_motor`.
+- Servo MAX stuck at 2500 µs: checked — the tester uses
+  `SERVO_US_ABS_MAX` (2600) everywhere, no other cap in the code. Likely
+  either the board still had the old build, or the servo's own electronics
+  stop responding above ≈ 2500 µs. Troubleshooting row added to the servo
+  guide.
+- Docs: motor and servo guides, overview rev. 13. All five envs build, no
+  warnings.
+
+**Follow-ups:**
+- Encoder PPR (label) and/or `5 m` → `ENC_COUNTS_PER_MOTOR_REV`, gear ratio.
+- Owner to check on the servo panel whether 2600 µs is shown when the servo
+  stops moving.
+- Speed vs duty curve; stall-stop values (500 ms, 20 %) still to confirm.
+
+---
+
+## 2026-12-21 — Main program v0.1: structure, state machine, cam PID (simulated tension)
+
+**Summary:**
+- Owner asked to start the definitive program, very simple first. Owner's
+  decisions (asked): resume after a fall → CLIMB; LOWER exactly as
+  described (pawl engaged, cam closed, motor off, then cam PID) even though
+  the ratchet blocks pay-out; simulated tension = keys + slow drift/noise;
+  cam control = PID with gains changeable at run time.
+- **Structure** (`firmware/README.md`): `lib/Logic` decides (Controller
+  state machine), `src/app` acts (Hardware: servos, motor, encoder),
+  `src/console` talks (keys, panel, CSV graph mode). New pure-C++ libraries
+  (no Arduino, host-testable): `lib/Logic`, `lib/Pid` (anti-windup,
+  derivative on measurement with filter, Ki change without bump),
+  `lib/TensionSim` (in LOWER the tension drops as the cam opens, lag 0.3 s,
+  noise, drift). `ansi_screen.h` moved to `lib/AnsiScreen` (shared by the
+  bench testers and the console).
+- **Modes:** IDLE (start, STOP) · CLIMB (pawl lifted, cam open, motor free;
+  46 counts of pay-out → FEED) · FEED (5 output turns at 30 %; stall
+  500 ms / wrong direction / 8 s timeout → FAULT) · LOWER (pawl engaged,
+  cam closed, motor off; after 300 ms cam = PID output × 0.25 of travel) ·
+  FALL (all closed, motor off; only RESUME → CLIMB) · FAULT (only STOP).
+- `main.cpp`: 50 Hz control loop. `config.h`: new main-program section —
+  servo positions `PAWL_US_*`, `CAM_US_*` (**placeholders**),
+  `MOTOR_INVERTED`, feed, LOWER and PID values, `SIM_*`; all [ASSUMED].
+  `platformio.ini`: `monitor_echo = no` for `sentinel`.
+- Logic checked on the PC (MinGW g++, scratch harness, not in the repo):
+  feed of exactly 5 turns, fall/resume rules, PID 700 N → 300 N in ≈ 4 s
+  without overshoot, load below setpoint → cam closed, stall → FAULT.
+- New guide `docs/MAIN_PROGRAM.md` (modes, keys, screen, walk-through,
+  simulation, PID tuning procedure, graph mode / logging, settings,
+  structure, limitations, troubleshooting). Overview rev. 14,
+  `FIRMWARE_LOGIC.md` §4.11. All five envs build, no warnings.
+
+**Follow-ups:**
+- Measure servo positions on the mechanism → `PAWL_US_*`, `CAM_US_*`.
+- Check `MOTOR_INVERTED` (+ duty must make the count go up).
+- Confirm the [ASSUMED] values (feed trigger 46 counts, 30 % duty, 8 s
+  timeout, 500 ms stall, LOWER max opening 0.25, setpoint 300 N).
+- Later: LOWER per §4.6 (un-load, lift pawl), real load cell, buttons/LEDs,
+  unit tests in `test/` (`pio test -e native`), watchdog.

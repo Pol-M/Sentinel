@@ -1,6 +1,6 @@
 # Sentinel – Project Overview (for firmware development)
 
-*Last updated: 2026-12-20 (rev. 11 — motor driver board is the **SparkFun TB6612FNG**; new single-key motor tester `bench_motor` with bench stall stop; guide `docs/bench/motor_tester.md`. Rev. 10 same day: cam servo now Parallax Standard (positional), `bench_servos` for two positional servos). Written from the design conversations with the project owner (a master's student; thesis documents are in English, day-to-day discussion in Catalan). Read this entire file before writing any firmware. This file is the **authoritative project summary**: it is updated every time the project changes, and it wins over any other document.*
+*Last updated: 2026-12-21 (rev. 14 — main program v0.1 (simulated load cell): structure `lib/Logic` (state machine) + `lib/Pid` + `lib/TensionSim` + `src/app` + `src/console`; modes IDLE/CLIMB/FEED/LOWER/FALL/FAULT; cam PID in LOWER; guide `docs/MAIN_PROGRAM.md`). Written from the design conversations with the project owner (a master's student; thesis documents are in English, day-to-day discussion in Catalan). Read this entire file before writing any firmware. This file is the **authoritative project summary**: it is updated every time the project changes, and it wins over any other document.*
 
 > **How to read this document.** Every statement is tagged where it matters:
 > **[DECIDED]** = the owner chose it. **[ASSUMED]** = a working assumption, not measured. **[OPEN]** = not decided yet — ask the owner, do not guess.
@@ -76,7 +76,7 @@ The current work is the **first prototype** (3D-printed in PLA, with some metal 
 | Item | Spec | Notes |
 |---|---|---|
 | Microcontroller | **ESP32-WROOM-32D DevKit, 38 pins, USB-C [DECIDED]** (photo `firmware/figures/20261203_211207.jpg`) | Pin assignment in §3.1 and `docs/hardware/pinout.md`. |
-| Drive motor | **GM25-370 DC gear motor, 400 rpm** (assume 12 V version **[ASSUMED]**), Ø4 mm D-shaft, **with 2-channel hall encoder [DECIDED]** | Driven through a gear pair to the wheel shaft (ratio **[OPEN]**). Encoder counts per output revolution **[OPEN]** — to be measured with the `bench_motor` test. Encoder powered at **3.3 V**. |
+| Drive motor | **GM25-370 DC gear motor, 400 rpm** (assume 12 V version **[ASSUMED]**), Ø4 mm D-shaft, **with 2-channel hall encoder [DECIDED]** | Driven through a gear pair to the wheel shaft (ratio **[OPEN]**). Encoder on the motor shaft (before the gearbox). Counts per **output** revolution = **923** (x4 decoding; measured by hand 920 / 925, 2026-12-21). Counts per **motor** revolution (4 × encoder PPR) **[OPEN]** → gearbox ratio = 923 / that (≈ 1:21 if the encoder is 11 PPR — not confirmed). Encoder powered at **3.3 V**. |
 | Motor driver | **SparkFun TB6612FNG** dual H-bridge breakout, channel A used **[DECIDED, 2026-12-06 — replaces the L298N; SparkFun board confirmed 2026-12-20]** | MOSFET bridge, low voltage drop. VM 2.5–13.5 V (15 V abs. max) — a 12 V battery is fine, a battery **on charge (≈14.4 V) is not**. **1.2 A continuous / 3.2 A peak per channel**: may be tight for the GM25-370 stall current **[verify motor stall current]**; channels A+B can be paralleled for 2.4 A. Logic VCC 3.3 V. `PWMA` = speed (20 kHz), `AIN1/AIN2` = direction, `STBY` low = standby. **No current sensing.** Has thermal shutdown. Filter capacitors on board; output pins printed A01/A02. How it works and how to test it: `docs/bench/motor_tester.md`. |
 | Servo – cam | **Parallax Standard Servo (positional)** — drives the cam **[DECIDED, 2026-12-20 — replaces the continuous-rotation Parallax]**. Model assumed #900-00005 **[ASSUMED, confirm]**. | **Positional:** pulse = angle; datasheet ≈ 0.75–2.25 ms for ≈ 0–180° (`config.h` → `SERVO_CAM_CAL` = {750, 2250, 1000, 2000} **[ASSUMED, verify on bench]**). The firmware commands the angle but receives no feedback that the cam reached it. Torque ≈ 0.27 N·m is a recollection from the datasheet **[verify]**. **The torque for the cam is not yet confirmed sufficient** for a 100 kg design load. Needs a mechanical stop so fall shock does not reach the servo gears. |
 | Servo – pawl | **DFRobot DF9GMS** 9 g micro servo **[DECIDED, 2026-12-03 — replaces the SG90]** — lifts the pawl. | Only lifts the pawl against a light spring, never carries load. Torque, pulse range and gear material not yet checked against the datasheet **[verify]**; treat as a small servo: avoid shock and end-stop stalling. Must be the 180° positional version: owner confirmed on 2026-12-20 that the pawl servo is positional (model assumed still the DF9GMS **[confirm]**). |
@@ -152,7 +152,7 @@ Nothing below is fully specified. It is the **intended scope** — turn it into 
 
 **Open items that affect the firmware:**
 - **Cam position** — closed 2026-12-20: the cam servo is now positional (commanded angle). Whether an end switch on the cam is also needed to confirm closure is still open.
-- Encoder **counts per output revolution** (measure on the bench).
+- Encoder **counts per motor revolution** (encoder PPR; label or bench `m` / `e`) → real gearbox ratio. Counts per output revolution done (923).
 - The servo travel mapping (cam ≈ 67° of rotation → servo rotation through the horn/linkage geometry, depends on the item above; pawl lift angle). Cam and pawl servo end points to measure (`bench_servos`).
 - **Power budget:** ESP32 + both servos share the DFR0379 (3 A max); check combined servo stall current, avoid driving both against end stops at once, and watch for ESP32 brown-out resets.
 - **Cam default state** when unpowered (open or closed) and how it is restored.
@@ -185,15 +185,25 @@ firmware/
 ├── platformio.ini   # envs: sentinel (main) + bench_servos, bench_servo_cam, bench_servo_pawl, bench_motor
 ├── include/         # pins.h (GPIO map), config.h (constants, calibration, limits)
 ├── src/
-│   ├── main.cpp     # main firmware — skeleton only (all actuator outputs held low)
-│   ├── app/         # (to come) state machine, control task, safety
-│   ├── console/     # (to come) serial debug/calibration console
+│   ├── main.cpp     # main program v0.1: 50 Hz loop  inputs -> Controller -> Hardware -> Console
+│   ├── app/         # Hardware: servos, motor, encoder (only place that touches pins)
+│   ├── console/     # Console: single keys, status panel, CSV graph mode
 │   └── bench/       # bench test programs, one PlatformIO env each
-├── lib/             # ServoPwm, Motor (TB6612FNG), MotorEncoder (x4 quadrature, interrupts);
-│                    # to come: LoadCell, Battery, Storage, Logic (host-testable)
+├── lib/             # drivers: ServoPwm, Motor (TB6612FNG), MotorEncoder, AnsiScreen
+│                    # pure C++ (host-testable): Logic (Controller state machine), Pid, TensionSim
+│                    # to come: LoadCell, Battery, Buttons, Storage
 └── test/            # (to come) unit tests, `pio test -e native`
 ```
 
-**Status:** all five environments compile. `bench_servos` has been run on hardware with both positional servos (works; 2026-12-20). The motor test has not been run on hardware yet. Servo end points are found with `bench_servos` (both servos, single-key control, guide in `docs/bench/servo_tester.md`); `bench_servo_cam` / `bench_servo_pawl` are the older line-command versions. The motor is tested with `bench_motor` (single-key, guide `docs/bench/motor_tester.md`): signed duty with the arrows, run/stop, 2 s timed run, coast/brake, encoder count, counts/s, peak, output rpm once counts/rev is known. `bench_servos` treats both servos as positional: mark MIN/MAX ends, travel in µs and nominal degrees, slow sweep (`g`) and full-speed jump between the marks (`j`). Next steps: run the servo and motor bench tests, record the cam and pawl end points (`SERVO_CAM_CAL`, `SERVO_PAWL_CAL`) and the encoder counts per output revolution (`ENC_COUNTS_PER_OUTPUT_REV`).
+Rule: **`lib/Logic` decides, `src/app` acts, `src/console` talks.**
 
-**Bench-only limits** (not device thresholds): motor duty capped at 60 %, each run auto-stops after ≤ 10 s, and `bench_motor` stops a run when the encoder sees no motion for 500 ms at ≥ 20 % duty **[ASSUMED, to confirm]**; servo pulses start narrow (1000–2000 µs) and can be widened from the console within 500–2500 µs (`bench_servos` moves freely within 500–2500 µs and only displays the `config.h` limits).
+**Main program v0.1 [DECIDED by the owner 2026-12-21, simple first version; guide `docs/MAIN_PROGRAM.md`]:** keyboard stands in for the buttons, load cell simulated (`lib/TensionSim`: keys + noise/drift; in LOWER the tension drops as the cam opens).
+- **IDLE** (start-up, STOP): pawl engaged, cam closed, motor off.
+- **CLIMB** (`u`): pawl lifted, cam open, motor free; a small positive encoder movement (rope pulled out, 46 counts **[ASSUMED]**) → **FEED**: motor pays out **5 output turns** (30 % duty **[ASSUMED]**), back to CLIMB. Feed stall (500 ms), wrong direction or timeout (8 s) → **FAULT** (only STOP clears it).
+- **LOWER** (`l`): pawl engaged, cam closed, motor off (**owner's choice for v0.1**, although the ratchet then blocks pay-out — the agreed lowering sequence of `docs/FIRMWARE_LOGIC.md` §4.6 comes later); after 300 ms the **cam is PID-controlled on the tension** (high tension → opens, low → closes; max opening 0.25 of travel **[ASSUMED]**; gains and setpoint changeable at run time).
+- **FALL** (`f`, simulated): pawl engaged, cam closed, motor off. **RESUME** (`r`) → CLIMB (owner's decision).
+- Servo positions `PAWL_US_*` / `CAM_US_*` in `config.h` are **placeholders** until measured on the mechanism. `MOTOR_INVERTED` sets + duty = pay out.
+
+**Status:** all five environments compile. The main program v0.1 compiles and its logic was checked in a PC simulation (feed of 5 turns, fall/resume rules, PID 700 N → 300 N in ≈ 4 s, stall fault); **not yet run on the board**. `bench_servos` has been run on hardware with both positional servos (works; 2026-12-20). `bench_motor` has been run on hardware too (works; counts per output rev measured 2026-12-21). Servo end points are found with `bench_servos` (both servos, single-key control, guide in `docs/bench/servo_tester.md`); `bench_servo_cam` / `bench_servo_pawl` are the older line-command versions. The motor is tested with `bench_motor` (single-key, guide `docs/bench/motor_tester.md`): signed duty with the arrows, run/stop, 2 s timed run, coast/brake, encoder count, counts/s, peak; counts per output turn (`N k`) and per motor turn (`N m` by turning the encoder disc, or `PPR e`) set on the bench; output and motor rpm (now, 1 s average, peak, run average), turns, and the gear ratio. Both testers only re-send changed screen lines (`lib/AnsiScreen`). `bench_servos` treats both servos as positional: mark MIN/MAX ends, travel in µs and nominal degrees, slow sweep (`g`) and full-speed jump between the marks (`j`). Next steps: run the servo and motor bench tests, record the cam and pawl end points (`SERVO_CAM_CAL`, `SERVO_PAWL_CAL`) the encoder counts per motor revolution (`ENC_COUNTS_PER_MOTOR_REV`, gives the gear ratio) and the motor speed vs duty curve.
+
+**Bench-only limits** (not device thresholds): motor duty capped at 60 %, each run auto-stops after ≤ 10 s, and `bench_motor` stops a run when the encoder sees no motion for 500 ms at ≥ 20 % duty **[ASSUMED, to confirm]**; servo pulses start narrow (1000–2000 µs) and can be widened from the console within 500–2600 µs (`bench_servos` moves freely within 500–2600 µs — `SERVO_US_ABS_MAX` widened from 2500 by the owner on 2026-12-21 to reach the MAX end — and only displays the `config.h` limits).

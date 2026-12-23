@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include <AnsiScreen.h>
 #include "config.h"
 #include "pins.h"
 
@@ -34,7 +35,7 @@ namespace {
 // Bench-tester range only (not device limits): the config.h limits are
 // shown on screen but never block a key press.
 constexpr uint16_t POS_MIN = cfg::SERVO_US_ABS_MIN;  // 500
-constexpr uint16_t POS_MAX = cfg::SERVO_US_ABS_MAX;  // 2500
+constexpr uint16_t POS_MAX = cfg::SERVO_US_ABS_MAX;  // 2600
 constexpr uint16_t POS_CENTRE = 1500;
 
 constexpr uint16_t STEPS[] = {1, 5, 10, 25, 50, 100};
@@ -43,6 +44,7 @@ constexpr uint8_t STEP_DEFAULT = 2;  // 10 us
 constexpr uint16_t SWEEP_STEP_US = 10;
 constexpr uint32_t SWEEP_STEP_MS = 30;
 constexpr uint32_t REDRAW_MIN_MS = 40;
+constexpr uint32_t REFRESH_ALL_MS = 3000;  // re-send all rows (repairs the terminal)
 constexpr uint8_t BAR_WIDTH = 41;
 
 // ---------------------------------------------------------------- servos
@@ -89,9 +91,11 @@ uint32_t sweepLastMs = 0;
 uint8_t escState = 0;       // arrow keys: ESC [ A..D
 bool swallowArrow = false;  // arrow key that only stopped a sweep
 
+ansi::Screen screen;
 bool dirty = true;
 bool fullRedraw = true;
 uint32_t lastDrawMs = 0;
+uint32_t lastRefreshMs = 0;
 
 // ---------------------------------------------------------------- helpers
 Channel& cur() { return channels[sel]; }
@@ -337,7 +341,7 @@ void handleKey(char k) {
 constexpr uint8_t PANEL_ROW = 12;
 
 void drawStatic() {
-  Serial.print(F("\x1b[2J\x1b[H"));
+  screen.clear();
   Serial.print(F(
       " SENTINEL - servo tester (positional)  CAM = Parallax Standard (GPIO 26)  PAWL = DF9GMS (GPIO 27)\r\n"
       " -----------------------------------------------------------------------------------------------\r\n"
@@ -351,9 +355,7 @@ void drawStatic() {
       " -----------------------------------------------------------------------------------------------\r\n"));
 }
 
-void line(uint8_t row, const char* text) {
-  Serial.printf("\x1b[%u;1H%s\x1b[K", row, text);
-}
+void line(uint8_t row, const char* text) { screen.line(row, text); }
 
 int barCol(int us) {
   constexpr int span = POS_MAX - POS_MIN;
@@ -436,7 +438,7 @@ void drawPanel() {
     line(row++, buf);
   }
 
-  Serial.printf("\x1b[%u;1H", row + 1);  // park the cursor below the panel
+  screen.park(row + 1);  // cursor below the panel
 }
 
 void redraw() {
@@ -456,7 +458,7 @@ void setup() {
     c.servo.writeUs(POS_CENTRE);  // first position when switched ON
     c.servo.detach();             // no pulses until asked
   }
-  Serial.begin(115200);
+  ansi::beginSerial(115200);
   delay(300);
   while (Serial.available() > 0) Serial.read();
   fullRedraw = true;
@@ -466,6 +468,11 @@ void setup() {
 void loop() {
   while (Serial.available() > 0) handleKey(static_cast<char>(Serial.read()));
   sweepTick();
+  if (millis() - lastRefreshMs >= REFRESH_ALL_MS) {
+    lastRefreshMs = millis();
+    screen.invalidate();
+    dirty = true;
+  }
   if (dirty && millis() - lastDrawMs >= REDRAW_MIN_MS) redraw();
   delay(1);
 }
