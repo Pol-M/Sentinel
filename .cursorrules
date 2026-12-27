@@ -47,8 +47,14 @@ Items tagged [OPEN] or [ASSUMED] in the overview need the owner's decision.
 
 ## 5. Git
 
-The owner stages, commits and pushes. Do not run `git add`, `git commit` or
-`git push`; give the commands instead. Read-only git commands are fine.
+The agent commits and pushes (allowed by the owner, 2026-12-27). After every
+significant change, once the overview and the dev log are updated, commit
+with a clear message and push to `origin` (GitHub). Stage explicit paths
+(`firmware/`, `docs/`, `thesis/`, the overview, the agent rules, ...),
+never everything blindly: do not commit personal notes, editor state
+(`.obsidian/workspace.json`), downloaded reference files or anything that
+may contain secrets. Never rewrite history (`--force`, `reset --hard` on
+pushed commits) without asking.
 
 ## 6. Keep agent rules in sync
 
@@ -64,7 +70,7 @@ structural change, and then use the lightest check possible.
 
 Run from `firmware/` (PlatformIO CLI: `~/.platformio/penv/Scripts/pio.exe`):
 
-- Build everything: `pio run -e sentinel -e bench_servos -e bench_servo_cam -e bench_servo_pawl -e bench_motor`
+- Build everything: `pio run -e sentinel -e bench_servos -e bench_servo_cam -e bench_servo_pawl -e bench_motor -e bench_system`
 - Bench test on the board: `pio run -e bench_servos -t upload -t monitor`
 - Detected boards: `pio device list` (board is a CP210x, usually COM4)
 

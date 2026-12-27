@@ -1,0 +1,76 @@
+% !TEX root = ../MasterThesis_PolMasFillat.tex
+
+\chapter{Background and State of the Art}
+\label{ch:background}
+
+This chapter places Sentinel in the context of existing belay technology and
+of the rules that apply to belay devices. The basic belay techniques and
+device families (figure-eight, tube, geometric and active assisted-braking
+devices) are introduced in \cref{sec:background}; this chapter covers
+automated belay systems and the applicable regulations and standards.
+
+% TODO (structure): decide whether the device survey of the introduction
+% (figure-eight -> ABDs) moves here, leaving a shorter review in the
+% introduction (review-claim-agenda).
+
+\section{Automated Belay Systems}
+\label{sec:automated-belay}
+
+% TODO: survey of existing automated / self-belay solutions (secondary
+% objective 2):
+%  - commercial auto-belays for top-rope gym climbing (retractable
+%    lanyards): what they do and why they do not cover lead climbing;
+%  - motorised or electronic belay devices and research prototypes;
+%  - patents / academic work, if any;
+%  - closing summary: the gap Sentinel addresses (active slack management
+%    + passive fail-safe lock on a GriGri-like mechanism).
+
+\section{Regulations and Standards}
+\label{sec:standards}
+
+% TODO: verify every threshold below (drop mass, slippage, static loads,
+% durations) against the text of EN 15151-1 and UIAA 129, and add a
+% quality source for typical fall forces (4--8 kN). The earlier citation
+% "TFM_Sentinel_2026" did not exist and was removed.
+
+To be legally commercialized as Personal Protective Equipment (PPE) within the European Union and recognized globally, assisted braking belay devices must comply with rigorous safety standards and standardized testing protocols. Because these devices form a critical link in the climbing safety chain, they are classified under Category III PPE according to Regulation (EU) 2016/425 \cite{eu_ppe_2016}, governing equipment designed to protect users against risks that may cause severe consequences such as death or irreversible health damage.
+
+\subsection{Applicable Standards and Certifications}
+
+Commercial assisted braking devices (ABDs) must satisfy three primary normative frameworks prior to market entry:
+
+\begin{itemize}
+    \item \textbf{Regulation (EU) 2016/425 (CE Marking):} The legal framework for PPE distributed in Europe. Category III compliance mandates stringent quality control, including independent type-examination by a Notified Body (Module B) and ongoing manufacturing quality monitoring (Module C2 or D) \cite{eu_ppe_2016}.
+    \item \textbf{EN 15151-1 (Type 8 / Type 5):} The specific European standard defining safety requirements and laboratory testing procedures for braking devices with manually assisted locking \cite{en15151_1}.
+    \item \textbf{UIAA 129 Standard:} The safety standard published by the International Climbing and Mountaineering Federation (\textit{Union Internationale des Associations d'Alpinisme}). The UIAA standard builds upon EN 15151-1 but mandates static structural load thresholds between $15\text{ kN}$ and $22\text{ kN}$ to ensure an adequate safety margin under extreme dynamic loading scenarios \cite{uiaa129}.
+\end{itemize}
+
+\subsection{Standardized Testing Procedures}
+
+Under standard EN 15151-1, prototype and production units are subjected to strict mechanical and functional assays in laboratory settings:
+
+\begin{enumerate}
+    \item \textbf{Dynamic Drop Test (Impact Performance):} A standardized rigid mass of $80\text{ kg}$ is dropped in a test rig simulating a severe lead fall. Across three consecutive test drops, the mean rope slippage through the device locking mechanism must not exceed $1.5\text{ m}$ before fully arresting the load \cite{en15151_1}.
+    \item \textbf{Static Holding Force Test:} With the locking mechanism engaged, a static tensile force of $8\text{ kN}$ is applied to the device for $60\text{ seconds}$. The unit must sustain this load without structural rupture or releasing the rope. In actual climbing falls, dynamic impact forces transmitted to the belay device typically reach between $4\text{ kN}$ and $8\text{ kN}$. % TODO: source for the 4--8 kN range
+    \item \textbf{Locking Engagement Test:} A lower static load of $2\text{ kN}$ is applied for $60\text{ seconds}$ to verify that the assisted braking mechanism triggers reliably under moderate rope tension. The maximum allowable rope displacement during engagement is $300\text{ mm}$.
+    \item \textbf{Anti-Panic Mechanism Test (Type 8 Devices):} For devices equipped with an anti-panic lowering lever, tests verify that pulling the lever completely past its operational position—a panic reflex scenario—automatically re-engages the braking mechanism.
+\end{enumerate}
+
+\subsection{Summary of Compliance Thresholds}
+
+Table~\ref{tab:belay_safety_tests} outlines the required physical tests, key test parameters, and mandatory compliance criteria required by EN 15151-1 and UIAA 129.
+
+\begin{table}[htbp]
+\centering
+\caption{Standardized safety tests and pass criteria for assisted braking devices.}
+\label{tab:belay_safety_tests}
+\begin{tabular}{lll}
+\hline
+\textbf{Test Type} & \textbf{Test Parameters} & \textbf{Mandatory Pass Criteria} \\ \hline
+Dynamic Performance & $80\text{ kg}$ drop mass, 3 iterations & Max rope slippage $\le 1.5\text{ m}$ \\
+Static Holding Force & $8\text{ kN}$ tension for $60\text{ s}$ & No structural failure or rope release \\
+Locking Activation & $2\text{ kN}$ load for $60\text{ s}$ & Activation with slippage $\le 300\text{ mm}$ \\
+Ultimate Tensile Load & Pull to structural failure & Must withstand $\ge 15\text{--}22\text{ kN}$ \cite{uiaa129} \\
+Anti-Panic Function & Full lever pull past limit & Automatic brake re-engagement \\ \hline
+\end{tabular}
+\end{table}

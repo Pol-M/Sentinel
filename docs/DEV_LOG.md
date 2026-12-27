@@ -1109,3 +1109,111 @@ the motor test is next on the bench.
   timeout, 500 ms stall, LOWER max opening 0.25, setpoint 300 N).
 - Later: LOWER per §4.6 (un-load, lift pawl), real load cell, buttons/LEDs,
   unit tests in `test/` (`pio test -e native`), watchdog.
+
+---
+
+## 2026-12-24 — bench_system (servos + motor together), battery monitor, power protection
+
+**Summary:**
+- Owner asked for a test that moves both servos and the motor at the same
+  time (is the hardware/power capable?), advice on fuses / relay /
+  capacitors (today only the hardware and the 10 k STBY pull-down are
+  fitted), and battery voltage → percentage code plus how to build the
+  sensor.
+- **New env `bench_system`** (`src/bench/system_tester.cpp`): reuses
+  `src/app/Hardware` (servos only between the `config.h` positions).
+  Keys: `q` cam, `w` pawl, `j` both, `c` servo cycling (period `[ ]`,
+  200–3000 ms), arrows duty ±5 %, SPACE motor run, `s` STRESS (motor +
+  cycling, 10 s), `x` stop all, `N v` battery calibration. Shows battery
+  V / % / min / max and the sag of the last run, last reset reason and a
+  brown-out counter kept in RTC memory (survives the reset), encoder rpm,
+  max loop time. Same bench limits as `bench_motor` (60 %, 10 s, stall
+  500 ms at ≥ 20 %).
+- **New `lib/Battery`** (pure C++, checked on the PC: 12.8 V → 100 %,
+  12.3 V → 63 %, 14.4 V → 2.53 V at the pin): V_bat = V_pin × 57/10 ×
+  `BATT_CAL_GAIN`, 1 s low-pass, min/max, gain from a multimeter value,
+  % by interpolation in `BATT_SOC_TABLE` (typical resting voltage
+  of 12 V lead-acid, from `bench_wiring.md` §5.1). `Hardware` reads
+  GPIO 35 (11 dB, 16 × `analogReadMilliVolts`); the main program updates
+  it at 10 Hz and shows it on the panel. Display only: low/critical
+  thresholds and behaviour stay [OPEN] (`FIRMWARE_LOGIC.md` §4.8).
+- `config.h`: battery section (divider, gain, filter, table). `pins.h`:
+  `BATTERY_ADC` moved out of "planned".
+- Docs: new `docs/bench/system_tester.md`; `bench_wiring.md` §6 (how to
+  build the divider, check the joint < 3.3 V before connecting) and §7
+  (protection proposal [ASSUMED]: F1 3 A main + switch, F2 2 A motor,
+  F3 2 A buck; C1 1000 µF servos, C2 100 µF VM, C3 470 µF buck in, 100 nF
+  ADC; relay not needed on the bench, as a second motor cut-off [OPEN];
+  polarised battery connector). `pinout.md`, README, overview rev. 15.
+  CLAUDE.md / .cursorrules build command now includes `bench_system`.
+- All six envs build, no warnings.
+
+**Follow-ups:**
+- Owner: build the divider, calibrate `BATT_CAL_GAIN`, run the stress
+  test and note battery before/lowest and any brown-out.
+- Confirm the fuse/capacitor values; measure the motor stall current
+  (lab supply) to confirm F2.
+- Decide: relay as a second motor cut-off; second buck for the servos if
+  brown-outs appear.
+- Decide low/critical battery thresholds and behaviour (§4.8).
+
+---
+
+## 2026-12-27 — Thesis restructured; bibliography fixed; System Design first draft
+
+**Summary:**
+- Owner asked for a general review of the thesis and the CAD notes, then
+  approved a new structure: the final design in one chapter and the
+  process that led to it in another. Template kept: `ntnuthesis` (no MTP
+  specific template found; to confirm with the supervisor).
+- New chapter order and files (`thesis/Master Thesis/chapters/`):
+  `01_introduction`, `02_background` (new; automated belay systems TODO
+  and the standards section moved from the testing chapter),
+  `03_requirements` (renamed, TODO list of updates), `04_system_design`
+  (renamed from technical design), `05_development_process`,
+  `06_implementation` (absorbs the former Deployment chapter),
+  `07_testing_and_results` (renamed), `08_discussion`, `09_conclusion`.
+  Labels kept, so existing cross-references still work.
+- `04_system_design`: brief first draft (system overview, mechanical design
+  per subsystem, the existing actuator sizing, electronics, control logic
+  and firmware architecture), with TODO comments for each section. Added
+  a pending-work item: the 20° cam stroke must become ≈ 67°.
+- Moved to `05_development_process`: the Phase 1 conceptual sketches, the
+  note that the first CAD cam had β ≈ 59°, and the "Report Tools" section
+  from the introduction (now also mentions Claude Code and GitHub).
+  Subsections for CAD v1, first prototype, redesign, electronics and
+  firmware process with TODO notes sourced from the CAD notes and docs/.
+- `06_implementation`: subsections for manufacturing, components,
+  assembly, electrical integration, firmware (toolchain, structure,
+  drivers, control logic, bench programs) and commissioning/calibration.
+- Bibliography: added `eu_ppe_2016`, `en15151_1`, `uiaa129` (edition/year
+  to verify); removed the non-existent `TFM_Sentinel_2026` citations
+  (TODO: source for the 4–8 kN fall-force range and verification of all
+  standard thresholds). Introduction "Report Structure" updated.
+- Removed unused / duplicate files: chapters `calculs_sentinel.tex`,
+  `cam_calculous.tex`, `cam_calculus.tex` (still in git history) and
+  `MasterThesis_PolMasFillat.bcf-SAVE-ERROR`.
+- Light check only: one `pdflatex -draftmode` pass and `biber` in a
+  scratch folder: no errors, 11 citation keys found; only the normal
+  first-pass undefined-reference warnings.
+
+**Follow-ups:**
+- CAD renders/figures from SolidWorks for chapters 4 and 5.
+- Write chapter 5 (iterations) from the CAD notes, then fill chapter 4.
+- Update the requirements chapter (wired buttons, lead climbing, battery
+  on the ground, manual lever) and the introduction's contributions.
+- Survey of automated belay systems (chapter 2).
+
+---
+
+## 2026-12-27 — Agent may commit and push; thesis PDF rebuilt
+
+**Summary:**
+- Owner changed the git rule: the agent now commits and pushes to GitHub
+  after every significant change (explicit paths only, no personal notes
+  or editor state, no history rewriting). `CLAUDE.md` and `.cursorrules`
+  §5 updated together.
+- Thesis PDF rebuilt with the new structure (pdflatex → biber → pdflatex
+  ×2): 46 pages, no errors, no undefined references or citations.
+- First commit under the new rule includes the 2026-12-24 firmware work
+  (`bench_system`, battery monitor) and the thesis restructuring.

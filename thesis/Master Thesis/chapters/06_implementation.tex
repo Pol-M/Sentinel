@@ -1,0 +1,91 @@
+% !TEX root = ../MasterThesis_PolMasFillat.tex
+
+\chapter{Implementation}
+\label{ch:implementation}
+
+This chapter describes how the prototype of \cref{ch:technical-design} was
+built: manufacturing, assembly, electrical integration, the firmware, and
+how the system is set up and calibrated before use.
+
+\section{Manufacturing}
+\label{sec:manufacturing}
+
+% TODO: FDM printing in PLA (Bambu Lab printers); print settings (layer
+%       0.2 mm for large parts, 0.12-0.16 mm for small ones, 4-6 walls,
+%       infill at pivots and holes), print orientation of loaded parts,
+%       split into three print jobs.
+% TODO: tolerances learned from the first print (+0.2 mm on shaft holes);
+%       threaded metal inserts; D-flat machined on the shaft.
+% TODO: limits of PLA for load-bearing parts (creep); parts that must be
+%       metal in a loaded version (ratchet teeth, pawl, shaft).
+
+\section{Purchased and Standard Components}
+\label{sec:purchased-components}
+
+% TODO: bill of materials (gears, bearings, springs, fasteners, inserts,
+%       electronics) with source and role; standard parts preferred so they
+%       can be bought instead of printed.
+
+\section{Assembly}
+\label{sec:assembly}
+
+% TODO: assembly sequence, exploded view, adjustment of the idler spring
+%       preload and of the servo linkages, photos of the assembled
+%       prototype.
+
+\section{Electrical Integration}
+\label{sec:electrical-integration}
+
+% TODO: wiring of the ESP32, TB6612FNG, servos, encoder, load cell and
+%       battery divider (wiring diagram); common ground; bench power
+%       configuration (USB + battery) vs. stand-alone battery operation;
+%       fuses, switch and capacitors as built.
+
+\section{Firmware Implementation}
+\label{sec:firmware-implementation}
+
+\subsection{Toolchain and Build Configuration}
+\label{subsec:toolchain}
+
+% TODO: PlatformIO, ESP32 Arduino core 2.x, one build environment per
+%       program (main program and bench tests).
+
+\subsection{Code Structure}
+\label{subsec:code-structure}
+
+% TODO: folder layout; rule "lib/Logic decides, src/app acts,
+%       src/console talks"; why the logic is free of hardware code
+%       (testable on a PC).
+
+\subsection{Hardware Drivers}
+\label{subsec:drivers}
+
+% TODO: servo PWM (50 Hz LEDC), motor driver (PWM 20 kHz, direction,
+%       standby, coast/brake), quadrature encoder with interrupts (x4),
+%       battery ADC reading; short code listings.
+
+\subsection{Control Logic}
+\label{subsec:control-implementation}
+
+% TODO: state machine (Controller), PID with anti-windup and filtered
+%       derivative, simulated load cell; 50 Hz control loop; listing of
+%       the main loop.
+
+\subsection{Bench Test Programs}
+\label{subsec:bench-programs}
+
+% TODO: servo tester, motor tester (rpm, gear ratio), system tester
+%       (all actuators together, battery sag, brown-out counter); serial
+%       console with single-key commands.
+
+\section{Commissioning and Calibration}
+\label{sec:commissioning}
+
+% TODO (replaces the former "Deployment" chapter): what has to be done
+%       before the device is used:
+%  - servo end positions measured on the mechanism;
+%  - encoder counts per output revolution (923, measured);
+%  - motor direction check;
+%  - battery voltage calibration against a multimeter;
+%  - load-cell tare and scale with known weights;
+%  - start-up and safety checks.

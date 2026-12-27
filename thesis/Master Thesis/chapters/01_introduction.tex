@@ -259,58 +259,24 @@ implementation and evaluation. The chapters are structured as follows:
 \begin{itemize}
     \item \Cref{ch:introduction} introduces the motivation, problem
         definition, narrowing, objectives, research questions, and scope.
+    \item \Cref{ch:background} reviews automated belay systems and the
+        regulations and standards that apply to belay devices.
     \item \Cref{ch:functional-requirements} defines the functional and
-        non-functional requirements that the system must satisfy, at both
-        a high and low level.
-    \item \Cref{ch:technical-design} describes the overall architecture
-        of the chosen solution and the rationale behind it.
-    \item \Cref{ch:development-process} documents the development process
-        followed, including tools for project management and
-        documentation.
-    \item \Cref{ch:implementation} covers the technical details of the
-        implementation: tools, languages, libraries, and representative
-        code or design examples.
-    \item \Cref{ch:deployment} describes how the system is set up and
-        deployed on the target hardware.
+        non-functional requirements that the system must satisfy.
+    \item \Cref{ch:technical-design} describes the design of the
+        prototype: system architecture, mechanical design, actuator
+        sizing, electronics and control logic, and the rationale behind
+        them.
+    \item \Cref{ch:development-process} documents the development
+        process: method, tools, and the design iterations that led to the
+        current prototype.
+    \item \Cref{ch:implementation} covers how the prototype was built:
+        manufacturing, assembly, electrical integration, firmware, and
+        commissioning.
     \item \Cref{ch:testing-feedback} describes how the system was tested
-        and what was learned from testing.
+        and presents the results.
     \item \Cref{ch:discussion} discusses the process and product choices
         made throughout the project.
     \item \Cref{ch:conclusion} summarises what was achieved and outlines
         future work.
 \end{itemize}
-
-\section{Report Tools}
-\label{sec:report-tools}
-
-This section documents the tools used in preparing this report and the
-underlying project work.
-
-\subsection{AI Tools}
-
-An AI-assisted coding and documentation environment (Cursor) was used
-throughout the project to accelerate firmware scaffolding, documentation
-drafting, and LaTeX authoring. All AI-assisted contributions were
-reviewed and directed by the author; ambiguous design decisions were
-resolved by the author rather than left to automated assumptions, per the
-project's development workflow.
-
-\subsection{CAD Tools}
-
-Mechanical design and reference modelling work uses SolidWorks, alongside
-publicly available reference CAD models (see \cref{sec:background}) used
-for early-stage design inspiration.
-
-\subsection{LaTeX and Documentation Tools}
-
-This report is written in \LaTeX{}, using the community \texttt{ntnuthesis}
-document class for the long-form thesis, compiled locally with a MiKTeX
-distribution (\texttt{pdflatex}/\texttt{biber}). General project
-documentation (hardware specifications, pinouts, and development history)
-is maintained in Markdown under \texttt{docs/}.
-
-\subsection{Software Development Environments}
-
-Embedded firmware is developed in C++ using the PlatformIO build system
-and toolchain, targeting an embedded microcontroller platform. Version
-control is managed with Git.

@@ -60,6 +60,30 @@ constexpr uint32_t BENCH_MOTOR_MAX_MS       = 10000;
 constexpr uint32_t BENCH_MOTOR_STALL_MS            = 500;
 constexpr uint8_t  BENCH_MOTOR_STALL_MIN_DUTY_PCT  = 20;
 
+// --- Battery monitor (GPIO 35, divider 47 k / 10 k) -----------------------
+// Biltema 80-424, 12 V 1.2 Ah VRLA. Max pin voltage at 14.7 V (charging)
+// = 2.58 V, inside the ESP32 ADC range at 11 dB (~0.15-3.1 V).
+constexpr float BATT_R_TOP_OHM    = 47000.0f;  // battery + -> pin [DECIDED, overview]
+constexpr float BATT_R_BOTTOM_OHM = 10000.0f;  // pin -> GND
+// Correction so the reading matches a multimeter (resistor tolerance, ADC
+// error). Measure with bench_system: type the multimeter value + v.
+constexpr float BATT_CAL_GAIN     = 1.0f;      // [to calibrate]
+constexpr float BATT_FILTER_TAU_S = 1.0f;      // smoothing of the shown voltage
+constexpr float BATT_PRESENT_MIN_V = 6.0f;     // below: "no battery" (USB only)
+constexpr uint8_t BATT_ADC_SAMPLES = 16;       // averaged per reading
+constexpr uint32_t BATT_PERIOD_MS = 100;       // 10 Hz (FIRMWARE_LOGIC.md)
+// Resting voltage -> charge, typical 12 V lead-acid / AGM values
+// (docs/hardware/bench_wiring.md 5.1). Display only: the low / critical
+// thresholds and what the device does then are still [OPEN].
+struct SocRow {
+  float volts;
+  float percent;
+};
+constexpr SocRow BATT_SOC_TABLE[] = {
+    {11.8f, 0.0f}, {12.0f, 25.0f}, {12.2f, 50.0f}, {12.4f, 75.0f}, {12.7f, 100.0f},
+};
+constexpr uint8_t BATT_SOC_LEN = sizeof(BATT_SOC_TABLE) / sizeof(BATT_SOC_TABLE[0]);
+
 // =========================================================================
 // Main program v0.1 (simple version, simulated tension). Guide:
 // docs/MAIN_PROGRAM.md. None of these values is validated: they are

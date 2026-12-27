@@ -1,0 +1,83 @@
+% !TEX root = ../MasterThesis_PolMasFillat.tex
+
+\chapter{Testing and Results}
+\label{ch:testing-feedback}
+
+This chapter documents bench-top tests used to evaluate the performance of the Sentinel prototype.
+The requirements of the standards that commercial devices must meet are
+summarised in \cref{sec:standards}; the tests below are bench-scale and
+do not claim compliance with them.
+
+\section{Test Overview}
+\label{sec:test-overview}
+
+% TODO: list of tests and the requirement / research question each one
+%       addresses, e.g.:
+%  - rope--wheel and rope--cam friction coefficient (mu, assumed 0.3);
+%  - cam self-locking with locked wheel, 7 / 9.5 / 11 mm ropes;
+%  - weight-hanging test: brake engagement and reaction time (RQ1, RQ4);
+%  - power-loss test: rope locks without power (RQ4);
+%  - slack management: feed of rope when the climber pulls;
+%  - actuators and power: all actuators together, battery sag.
+%  The qualitative tests of the first prototype are in Section 5.3.3.
+
+\section{Test 1: Weight Hanging}
+\label{sec:test1-weight-hanging}
+
+\subsection{Introduction}
+\label{sec:test1-intro}
+
+The first test checks the most basic safety function of the device: when
+a load is suddenly applied to the climbing side of the rope, Sentinel
+must detect the event and lock the rope before the load travels an unsafe
+distance. A controlled weight-drop on a bench-top rig provides a simple,
+repeatable way to verify that the sensing and braking chain responds to a
+fall-like load without requiring a human climber or a full wall setup.
+
+\subsection{Methods}
+\label{sec:test1-methods}
+
+The Sentinel prototype is mounted on a fixed anchor point with a dynamic
+climbing rope threaded through the mechanism. A known mass is attached to
+the climber side of the rope and held at a defined height so that the
+rope carries little or no tension while the device is in its normal
+operating state. The mass is then released, applying a sudden load to the
+rope.
+
+For each trial, the following is recorded:
+
+\begin{itemize}
+    \item Whether Sentinel engaged the brake and arrested the load.
+    \item The time from release to brake engagement (reaction time),
+        measured from the sensor/log output or a high-speed recording of
+        the test.
+\end{itemize}
+
+The test is repeated for several trials to check basic repeatability.
+This first version establishes the procedure; thresholds, mass values, and
+drop height will be refined in later iterations.
+
+\subsection{Materials}
+\label{sec:test1-materials}
+
+\begin{itemize}
+    \item Sentinel prototype (firmware flashed and powered).
+    \item Standard dynamic climbing rope (diameter as specified in
+        \cref{sec:narrowing}).
+    \item Fixed anchor structure or test frame.
+    \item Hanging mass of known weight (e.g.\ kettlebell or plate).
+    \item Means of holding and releasing the mass without imparting extra
+        impulse (e.g.\ quick-release hook or manual cut-away).
+    \item Timing/logging equipment (serial log timestamp, oscilloscope
+        trigger, or video at known frame rate).
+\end{itemize}
+
+\subsection{Results}
+\label{sec:test1-results}
+
+% TODO: record trial data (reaction times, pass/fail per run).
+
+\subsection{Discussion}
+\label{sec:test1-discussion}
+
+% TODO: interpret results, compare against requirements, note limitations.

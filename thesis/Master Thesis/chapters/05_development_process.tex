@@ -1,0 +1,186 @@
+% !TEX root = ../MasterThesis_PolMasFillat.tex
+
+\chapter{Development Process}
+\label{ch:development-process}
+
+This chapter describes how the design of \cref{ch:technical-design} was
+reached: the working method, the tools, and the iterations of the
+mechanics, the electronics and the firmware, with the lessons that drove
+each change.
+
+\section{Methodology}
+\label{sec:methodology}
+
+% TODO: iterative design-build-test cycle: concept sketches -> CAD ->
+%       3D-printed prototype -> hand / bench tests -> redesign.
+% TODO: regular supervision meetings with Amund Skavhaug and how their
+%       outcomes fed the design (e.g. 13/10, 24/11: power system and radio
+%       control moved to future work).
+% TODO: decisions recorded in a dated design log (CAD notes) and a
+%       development log (docs/DEV_LOG.md); open items tagged and confirmed
+%       before implementation, especially safety-related ones.
+% TODO: timeline figure (Gantt or milestones) of the semester.
+
+\section{Tools and Project Management}
+\label{sec:tools}
+
+\subsection{CAD and Manufacturing Tools}
+
+Mechanical design and reference modelling use SolidWorks, alongside
+publicly available reference CAD models (see \cref{sec:background}) used
+for early-stage design inspiration. Parts are sliced and printed with
+Bambu Lab printers.
+
+% TODO: slicer, printer models, materials available in the lab.
+
+\subsection{Software Development Environment}
+
+Embedded firmware is developed in C++ using the PlatformIO build system
+and toolchain for the ESP32 (Arduino framework). Version control is
+managed with Git and the repository is hosted on GitHub.
+
+\subsection{Documentation Tools}
+
+This report is written in \LaTeX{}, using the community \texttt{ntnuthesis}
+document class, compiled locally with a MiKTeX distribution
+(\texttt{pdflatex}/\texttt{biber}). Engineering documentation (hardware
+specifications, pinout, wiring, bench-test guides and the development
+history) is kept in Markdown in the repository, and design notes in
+Obsidian.
+
+\subsection{AI Tools}
+
+AI-assisted coding and documentation environments (Cursor and Claude Code)
+were used throughout the project to accelerate firmware scaffolding,
+documentation drafting and \LaTeX{} authoring. All AI-assisted
+contributions were reviewed and directed by the author; design decisions,
+and in particular every safety-related threshold or behaviour, were
+decided by the author rather than left to automated assumptions, following
+written project rules.
+
+\section{Mechanical Design Iterations}
+\label{sec:mechanical-iterations}
+
+\subsection{Conceptual Sketches (Phase 1)}
+\label{sec:design-sketch-phase1}
+
+\Cref{fig:sentinel_v1_sketches} shows early-stage hand sketches produced
+during Phase 1 of the mechanical design, used to visualise which
+functions the rope-pinching mechanism needs to provide before committing
+to a detailed CAD model. \Cref{fig:sentinel_v1} marks the required
+components; \cref{fig:sentinel_v1_actuant} shows the same mechanism in an
+actuated state. The sketches identify the following elements:
+
+\begin{itemize}
+    \item An \textbf{encoder}, used to measure the rope's acceleration as
+        it moves through the mechanism.
+    \item A \textbf{load pin}, integrated into the pivot axle of the
+        pinching lever, used to measure the tension on the climbing side
+        of the rope (i.e.\ the side leading up to the climber). This
+        tension reading provides the information needed to determine
+        when the climber has regained a stable position on the wall, so
+        that the pinch can be safely released (see
+        \cref{sec:fr-post-fall}).
+    \item A \textbf{spring} built into the pinching mechanism, providing
+        the passive fail-safe behaviour described in
+        \cref{sec:fr-failsafe}: the mechanism defaults to a locked/pinched
+        state on its own, without requiring power.
+    \item A \textbf{servo}, used to actuate the pinching lever -- i.e.\
+        to open and close the brake under motor control.
+    \item \textbf{Axles for the outer cover}, and a \textbf{hole for the
+        carabiner} used to attach the device to the anchor point.
+    \item An \textbf{accommodation volume for the electronics}, i.e.\ the
+        internal space reserved for the control board and wiring.
+    \item A \textbf{potentiometer}, mounted in the pinching mechanism, used
+        to sense the lever's current angular position (i.e.\ how open or
+        closed the brake currently is).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Sentinel v1.jpg}
+        \caption{Device with the required functions marked.}
+        \label{fig:sentinel_v1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Sentinel v1 actuant.jpg}
+        \caption{Device when the pinching mechanism is actuating.}
+        \label{fig:sentinel_v1_actuant}
+    \end{subfigure}
+    \caption{Phase 1 conceptual sketches of the rope-pinching mechanism.}
+    \label{fig:sentinel_v1_sketches}
+\end{figure}
+
+% ======================================================================
+
+% TODO: one paragraph on which of these elements survived: the load pin
+%       became a load cell between the device and the anchor, the spring
+%       that closed the cam was replaced by the spring-engaged pawl, the
+%       potentiometer was dropped, the encoder moved to the motor.
+
+\subsection{First CAD Model}
+\label{subsec:cad-v1}
+
+% TODO (source: CAD notes, 07/10-18/11):
+%  - two central wheels, the upper one sharing its shaft with the cam;
+%  - free wheels on a fixed shaft driven by external gears;
+%  - angular adjustment of the wheel gap for different rope diameters;
+%  - pivoting arm with worm screw for the lower wheel; 3-5 mm bearings,
+%    bearings where loaded and bushings elsewhere;
+%  - general size reduction after the cam travel calculation (13/10);
+%  - carabiner hole; MG90S servo; extension spring to close the cam;
+%  - standard McMaster module 0.5 gears, 20-tooth bevel gear;
+%  - the cam had beta ~ 59 deg (tan beta = 1.66), which does not self-lock:
+%    found by the calculation of Section 4.3, led to the log-spiral cam.
+
+\subsection{First Physical Prototype}
+\label{subsec:prototype-1}
+
+% TODO (source: CAD notes, 21/11 and 24/11): PLA print, hand tests with a
+%       thin rope (5-7 mm, not measured) and later a soft 9.5 mm rope.
+%  - free wheels: the rope slips and the cam does not lock;
+%  - locked wheels: the cam closes by itself and locks firmly;
+%  - orientation: horizontal slips, 45-60 deg (climber side up) holds;
+%  - 9.5 mm rope: high friction, cavity enlarged.
+%  Qualitative only: no force or slip measured. Photos / video frames.
+
+\subsection{Redesign}
+\label{subsec:redesign}
+
+% TODO: before / after table:
+%  - two driven wheels with gears -> one driven wheel + spring-loaded idler
+%    (slack forces are small; no second gear train);
+%  - spring closes the cam, servo holds it open -> spring-engaged pawl on a
+%    ratchet, servo lifts it; rope friction closes the cam (observation 2);
+%  - curved groove with 12 ridges -> 45 deg V-groove (7-11 mm ropes);
+%  - circular cam -> logarithmic spiral, beta = 13 deg;
+%  - load cell added between device and ground anchor (23/11): validates
+%    the calculations and adds a second fall-detection signal;
+%  - D-flat shaft + grub screw, shaft collars.
+
+\section{Electronics and Component Selection}
+\label{sec:electronics-iterations}
+
+% TODO: evolution of the choices and why:
+%  - motor driver: L298N (2-3 V drop, no current sensing) -> TB6612FNG;
+%  - pawl servo: MG90S -> SG92R -> DF9GMS (positional); cam servo: Parallax
+%    Standard, positional version;
+%  - power: one or two 5 V buck converters; battery on the ground;
+%  - encoder counts measured on the bench (923 counts per output turn).
+
+\section{Firmware Development}
+\label{sec:firmware-process}
+
+% TODO:
+%  - bench-test programs first, one per actuator (servos, motor + encoder),
+%    then all actuators together with the battery monitor;
+%  - problems found and solved on the bench (serial link saturation,
+%    servo end points, encoder resolution);
+%  - main program v0.1: state machine and cam PID with a simulated load
+%    cell, logic first verified in a PC simulation;
+%  - decisions confirmed with the author before implementation (tags
+%    [ASSUMED]/[OPEN] in the project documentation).

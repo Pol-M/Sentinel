@@ -13,8 +13,9 @@
 // Every CONTROL_PERIOD_MS (20 ms): read encoder + tension -> controller ->
 // actuators -> console. Keys are read as soon as they arrive.
 //
-// Not yet: real load cell, buttons/LEDs, battery monitor, watchdog, second
-// core. This is a bench prototype: nothing here is a validated safety
+// Battery: voltage + estimated % shown on the panel (display only; the
+// low-battery behaviour is still [OPEN]).
+// Not yet: real load cell, buttons/LEDs, watchdog, second core. This is a bench prototype: nothing here is a validated safety
 // function.
 
 #include <Arduino.h>
@@ -46,6 +47,7 @@ logic::Controller controller(kParams);
 Console console(controller, sim, hw);
 
 uint32_t lastStepMs = 0;
+uint32_t lastBatteryMs = 0;
 
 logic::Inputs readInputs() {
   return {millis(), hw.encoderCount(), sim.tension()};
@@ -57,6 +59,7 @@ void setup() {
   hw.begin();  // pawl engaged, cam closed, motor off
   console.begin();
   lastStepMs = millis();
+  lastBatteryMs = lastStepMs;
   controller.begin(readInputs());
   hw.apply(controller.outputs());
 }
@@ -75,6 +78,10 @@ void loop() {
     const logic::Inputs in = readInputs();
     hw.apply(controller.update(in));
     console.afterControlStep(in);
+  }
+  if (now - lastBatteryMs >= cfg::BATT_PERIOD_MS) {
+    hw.updateBattery((now - lastBatteryMs) / 1000.0f);
+    lastBatteryMs = now;
   }
   delay(1);
 }

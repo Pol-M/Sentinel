@@ -16,7 +16,7 @@ firmware/
 │   └── config.h          # constants, calibration, limits ([OPEN]/[ASSUMED] tags)
 ├── src/
 │   ├── main.cpp          # main program: 50 Hz control loop wiring the parts below
-│   ├── app/Hardware.*    # servos + motor + encoder; controller fractions -> pulses/duty
+│   ├── app/Hardware.*    # servos + motor + encoder + battery ADC; fractions -> pulses/duty
 │   ├── console/Console.* # serial keys, status panel, CSV graph mode
 │   └── bench/            # bench test programs, excluded from the main build
 ├── lib/
@@ -29,7 +29,8 @@ firmware/
 │   ├── Logic/            # Controller: state machine IDLE/CLIMB/FEED/LOWER/FALL/FAULT
 │   ├── Pid/              # PID with anti-windup, derivative filter
 │   ├── TensionSim/       # simulated load cell (until the HX711 is fitted)
-│   └── (to come) LoadCell/, Battery/, Buttons/, Storage/
+│   ├── Battery/          # divider voltage -> battery volts + estimated %
+│   └── (to come) LoadCell/, Buttons/, Storage/
 └── test/                 # (to come) unit tests (pio test -e native)
 ```
 
@@ -57,6 +58,7 @@ Each one is its own environment; it replaces the main firmware on the board.
 | `pio run -e bench_servo_cam -t upload -t monitor` | Parallax Standard servo (cam), GPIO 26 (older line-command test) |
 | `pio run -e bench_servo_pawl -t upload -t monitor` | DF9GMS servo (pawl), GPIO 27 (older line-command test) |
 | `pio run -e bench_motor -t upload -t monitor` | GM25-370 motor via SparkFun TB6612FNG + encoder, keyboard control — guide: `docs/bench/motor_tester.md` |
+| `pio run -e bench_system -t upload -t monitor` | both servos + motor at the same time, battery voltage and sag, brown-out counter — guide: `docs/bench/system_tester.md` |
 | `pio run -e sentinel -t upload -t monitor` | main program — guide: `docs/MAIN_PROGRAM.md` |
 
 `bench_servos` shows its keys on screen. In the other tests, send `?` for the command list.

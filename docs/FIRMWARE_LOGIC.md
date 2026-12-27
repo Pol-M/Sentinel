@@ -151,6 +151,8 @@ leave (encoder, if the rope slips or the pawl is up).
 - Start-up with low battery → CLIMB not allowed.
 - Low during session → only LOWER allowed, buzzer pattern.
 - Thresholds from the 12 V VRLA battery (cut-off ≈ 10.5 V) [OPEN].
+- Implemented so far (2026-12-24): voltage and estimated % (resting-voltage
+  table) measured and shown (`lib/Battery`); no thresholds or behaviour yet.
 
 ### 4.9 FAULT
 - Motor off, pawl servo **unpowered** (spring locks), cam closed, buzzer.

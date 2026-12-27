@@ -15,7 +15,8 @@ Biltema 12 V 1.2 Ah VRLA battery (or a 12 V bench supply), fuse.
 3. While the ESP32 is on **USB**, do **not** also feed its `5V` pin from the
    buck (two 5 V sources fighting, possible back-feed into the PC). On USB,
    connect only **GND** between the buck and the ESP32.
-4. **Fuse** (2–3 A) right after the battery + terminal.
+4. **Fuse** (3 A) right after the battery + terminal, then a switch. Full
+   protection layout (fuses, capacitors, relay): §7.
 5. Battery **not on charge** while connected: charging voltage (≈ 14.4 V)
    exceeds the TB6612FNG recommended maximum (13.5 V).
 6. Actuators unmounted first: servo horns free, motor without wheel.
@@ -106,6 +107,10 @@ battery − ────────────────► common GND (star
 - To program/monitor in this configuration, **unplug the buck from the
   ESP32 5V pin first**, then plug USB (rule 0.3). A USB isolator or a cable
   with the 5 V line cut avoids this.
+- Both servos and the motor at the same time, with the battery voltage:
+  `pio run -e bench_system -t upload -t monitor` (guide
+  `docs/bench/system_tester.md`). Battery divider: §6. Fuses and
+  capacitors: §7.
 
 ## 5. Battery: how charged is it?
 
@@ -156,3 +161,111 @@ Always: disconnect the battery from Sentinel while charging, charge in a
 ventilated place, never short the terminals, stop if the battery gets warm
 or swells. Charge it after every test session — lead-acid batteries degrade
 if left discharged.
+
+## 6. Battery voltage sensor (divider on GPIO 35)
+
+The ESP32 can measure at most ≈ 3.1 V on a pin, and the battery is
+11–14.7 V. Two resistors in series divide the voltage by 5.7, so the pin
+sees ≈ 2.0–2.6 V.
+
+```
+battery + (after fuse F1 and the switch)
+      │
+     [47 kΩ]   R_top
+      │
+      ├───────────────► ESP32 GPIO 35      V_pin = V_bat × 10 / 57
+      │        │
+     [10 kΩ]  ═╪═ 100 nF ceramic (from GPIO 35 to GND: smooths the reading)
+      │        │
+GND ──┴────────┴──────► ESP32 GND  (common ground)
+```
+
+| Battery | at GPIO 35 |
+|---|---|
+| 11.0 V | 1.93 V |
+| 12.8 V (full, resting) | 2.25 V |
+| 14.7 V (on charge, max) | 2.58 V |
+
+How to build it (breadboard is fine):
+1. Put the 47 kΩ (yellow-violet-orange) and the 10 kΩ (brown-black-orange)
+   in series. The joint between them is the measuring point.
+2. Free end of the **10 kΩ → GND**. Free end of the **47 kΩ → battery +**,
+   taken after the fuse and the switch (then the divider draws nothing
+   when the switch is off; it draws only 0.22 mA when on).
+3. Optional but recommended: a 100 nF ceramic from the joint to GND.
+4. **Before connecting the joint to the ESP32**, measure the joint with the
+   multimeter: it must be ≈ battery ÷ 5.7 (≈ 2.2 V). If you read ≈ 10 V
+   the resistors are swapped: **that would destroy the pin**. Never more
+   than 3.3 V on GPIO 35.
+5. Connect the joint to GPIO 35 (silkscreen may read "35" or "25" on some
+   boards, see `pinout.md`).
+6. Calibrate once with `bench_system` (`12.48 v` with the multimeter value)
+   and copy `BATT_CAL_GAIN` into `config.h`.
+
+The firmware (`lib/Battery`, `src/app/Hardware`) converts the reading to
+volts and an estimated percentage. Guide: `docs/bench/system_tester.md` §6.
+
+## 7. Protection: fuses, switch, relay, capacitors
+
+A fuse protects the **wires and the battery** against a short circuit (a
+lead-acid battery can give tens of amperes and set wires on fire). It
+does not protect the motor driver: the TB6612FNG protects itself with its
+thermal shutdown. Values below are **proposals [ASSUMED]**, sized from the
+datasheet currents; the motor stall current is still to be measured
+(lab supply with current limit).
+
+### 7.1 Where things go
+
+```
+battery + ─[F1 3 A]─[SWITCH]─┬─[F2 2 A]──────────────► TB6612 VM ─┬─ C2 100 µF/25 V ─ GND
+                             │                                      (close to the module)
+                             ├─[F3 2 A]─┬─ C3 470 µF/25 V ─ GND
+                             │          └► DFR0379 IN+ ─► OUT+ 5 V ─┬─► servos (+) ─ C1 1000 µF/16 V ─ GND
+                             │                                       └─► ESP32 5V pin (only without USB)
+                             └─[47 k]─┬─[10 k]─ GND
+                                      └─► GPIO 35  (+ 100 nF to GND)
+battery − ─────────────────────────► common GND (star point)
+```
+
+| Part | Value | Where | Why |
+|---|---|---|---|
+| **F1 main fuse** | **3 A** (slow, "T"; or a 3 A blade fuse) | right at battery +, within a few cm | protects everything against a short; the whole system draws < 3 A |
+| **Main switch** | ≥ 5 A DC | after F1 | turns everything off without unplugging |
+| F2 motor fuse | 2 A slow | between switch and TB6612 VM | driver: 1.2 A continuous / 3.2 A peak; slow so the start-up peak does not blow it |
+| F3 buck fuse | 2 A slow | between switch and DFR0379 IN+ | buck input at full 5 V load ≈ 1.1 A (2 servos + ESP32 ≈ 2.2 A at 5 V) |
+
+**Minimum for the bench today:** F1 + the switch. F2/F3 are recommended
+before the device is closed in a box. Fuse holders: inline blade holders
+(car type) or 5×20 mm glass fuse holders both work.
+
+### 7.2 Capacitors
+
+Electrolytics have a polarity: the stripe is **−** (to GND). Reversed, they
+can burst. Voltage rating: at least 16 V on 5 V, at least 25 V on 12 V.
+
+| | Value | Where | Why |
+|---|---|---|---|
+| **C1** | **1000 µF / 16 V** | across servo + and − near the servo connectors | servos draw short current peaks (up to ≈ 1 A each when starting); without it the 5 V rail dips and the ESP32 can reset (brown-out) |
+| **C2** | **100 µF / 25 V** | TB6612 VM to GND, close to the module | the motor's PWM current peaks; the SparkFun board has only small capacitors |
+| C3 | 220–470 µF / 25 V | DFR0379 IN+ to IN− | when the motor starts, the 12 V dips; this keeps the buck input stable |
+| C4 | 100 nF ceramic | GPIO 35 to GND | steadier battery reading |
+| C5 | 100 µF / 16 V | ESP32 5V pin to GND | only if brown-outs still appear |
+
+### 7.3 Relay?
+
+**Not needed for the bench test.** The motor is already off during reset
+and boot: the 10 kΩ from GPIO 23 (STBY) to GND keeps the TB6612 in standby
+until the program starts. A relay would be a **second, independent way to
+cut the motor power** (e.g. emergency stop, or the ESP32 hangs). Whether
+the final device has one is a design decision **[OPEN]**. If one is
+added: a relay module with a transistor driver and flyback diode, contacts
+≥ 5 A DC, **normally open** (no power on the coil = motor disconnected),
+in the motor branch between F2 and VM; check that the module switches
+with a 3.3 V input (many 5 V modules need 5 V logic).
+
+### 7.4 Reverse polarity
+
+The simplest protection is a **polarised connector** (XT60, Anderson) on
+the battery so it cannot be plugged the wrong way. A series diode
+(1N5408) also works but loses ≈ 0.9 V and heats up at motor current; if
+one is used, take the battery divider from the battery side of it.

@@ -42,7 +42,7 @@ Board: **ESP32-WROOM-32D DevKit, 38 pins, USB-C** (photo:
 | Motor encoder B | 19 | in use | |
 | HX711 DOUT | 16 | planned | |
 | HX711 SCK | 17 | planned | |
-| Battery voltage (47k/10k divider) | 35 | planned | ADC1_CH7; 12.8 V → ≈2.24 V at the pin |
+| Battery voltage (47k/10k divider) | 35 | **used** (2026-12-24, `lib/Battery`; build: `bench_wiring.md` §6) | ADC1_CH7; 12.8 V → ≈2.24 V at the pin |
 | Free | 4, 13, 21, 22, 34, 36, 39 | — | 21/22 kept for I²C if needed |
 
 ## Pins avoided and why
@@ -56,7 +56,7 @@ Board: **ESP32-WROOM-32D DevKit, 38 pins, USB-C** (photo:
 
 ## Power
 
-- 12 V battery → fuse (2–3 A) → TB6612FNG `VM` (motor power; VM max 13.5 V recommended, 15 V absolute — **never run with a charger connected**).
+- 12 V battery → fuse F1 3 A → switch → (fuse F2 2 A) → TB6612FNG `VM` (protection: `bench_wiring.md` §7) (motor power; VM max 13.5 V recommended, 15 V absolute — **never run with a charger connected**).
 - 12 V → **DFR0379** buck (LM2596, adjustable, 3 A max) set to **5.0 V** →
   ESP32 `5V` pin + both servos.
   - **Set and check 5.0 V on the DFR0379 display/multimeter BEFORE

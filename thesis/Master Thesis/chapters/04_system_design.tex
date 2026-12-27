@@ -1,69 +1,136 @@
 % !TEX root = ../MasterThesis_PolMasFillat.tex
 \input{chapters/cam_figures}
 
-\chapter{Technical Design}
+\chapter{System Design}
 \label{ch:technical-design}
 
-% TODO: expand this chapter to cover the overall architecture of the
-% chosen solution -- mechanical, electrical/sensing, and control-software
-% architecture -- and, more importantly, why this architecture was chosen.
+This chapter describes the design of the current Sentinel prototype: what
+each part does and why it was chosen. How the design evolved to this point
+is told in \cref{ch:development-process}, and how it was built in
+\cref{ch:implementation}.
 
-\section{Conceptual Design Sketch (Phase 1)}
-\label{sec:design-sketch-phase1}
+% NOTE: first, deliberately brief draft. Each section states the idea and
+% the key numbers; the TODO comments list what still has to be written.
 
-\Cref{fig:sentinel_v1_sketches} shows early-stage hand sketches produced
-during Phase 1 of the mechanical design, used to visualise which
-functions the rope-pinching mechanism needs to provide before committing
-to a detailed CAD model. \Cref{fig:sentinel_v1} marks the required
-components; \cref{fig:sentinel_v1_actuant} shows the same mechanism in an
-actuated state. The sketches identify the following elements:
+\section{System Overview}
+\label{sec:system-overview}
+
+Sentinel is anchored to the ground and replaces the belayer at the bottom of
+the route. The rope from the climber runs through the device, which
+performs three functions:
 
 \begin{itemize}
-    \item An \textbf{encoder}, used to measure the rope's acceleration as
-        it moves through the mechanism.
-    \item A \textbf{load pin}, integrated into the pivot axle of the
-        pinching lever, used to measure the tension on the climbing side
-        of the rope (i.e.\ the side leading up to the climber). This
-        tension reading provides the information needed to determine
-        when the climber has regained a stable position on the wall, so
-        that the pinch can be safely released (see
-        \cref{sec:fr-post-fall}).
-    \item A \textbf{spring} built into the pinching mechanism, providing
-        the passive fail-safe behaviour described in
-        \cref{sec:fr-failsafe}: the mechanism defaults to a locked/pinched
-        state on its own, without requiring power.
-    \item A \textbf{servo}, used to actuate the pinching lever -- i.e.\
-        to open and close the brake under motor control.
-    \item \textbf{Axles for the outer cover}, and a \textbf{hole for the
-        carabiner} used to attach the device to the anchor point.
-    \item An \textbf{accommodation volume for the electronics}, i.e.\ the
-        internal space reserved for the control board and wiring.
-    \item A \textbf{potentiometer}, mounted in the pinching mechanism, used
-        to sense the lever's current angular position (i.e.\ how open or
-        closed the brake currently is).
+    \item \textbf{Rope handling:} a motor-driven wheel with a V-groove grips
+        the rope and pays it out or takes it in as the climber moves.
+    \item \textbf{Braking:} a self-locking cam pinches the rope, and a
+        spring-loaded pawl locks the wheel through a ratchet, so that a
+        fall is held mechanically.
+    \item \textbf{Sensing and control:} an encoder on the motor measures
+        rope movement, a load cell between the device and the ground
+        anchor measures the rope tension, and an ESP32 microcontroller
+        decides what the actuators do.
 \end{itemize}
 
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[t]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{figures/Sentinel v1.jpg}
-        \caption{Device with the required functions marked.}
-        \label{fig:sentinel_v1}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{figures/Sentinel v1 actuant.jpg}
-        \caption{Device when the pinching mechanism is actuating.}
-        \label{fig:sentinel_v1_actuant}
-    \end{subfigure}
-    \caption{Phase 1 conceptual sketches of the rope-pinching mechanism.}
-    \label{fig:sentinel_v1_sketches}
-\end{figure}
+The guiding principle is that \emph{the unpowered state is the safe state}:
+without power the pawl is engaged and the wheel is locked, so the rope is
+held by the cam exactly as in a conventional GriGri-style device
+(\cref{sec:fr-failsafe}). Electronics are needed to pay out rope, never to
+hold it.
 
-% ======================================================================
-\section{Actuator Sizing Calculations}
+% TODO: block diagram of the whole system (mechanics, sensors, ESP32,
+%       actuators, power) and a rendered view of the assembly (CAD v2).
+% TODO: short table mapping each requirement of Chapter 3 to the
+%       subsystem that fulfils it.
+
+\section{Mechanical Design}
+\label{sec:mechanical-design}
+
+% TODO: CAD renders / section views for every subsection below
+%       (export from SolidWorks, Sentinel-v2 assembly).
+
+\subsection{Rope Path and Drive Wheel}
+\label{subsec:drive-wheel}
+
+A single drive wheel with a $45^\circ$ V-groove carries the rope, which wraps
+about $160^\circ$ around it. The V-groove wedges the rope and raises the
+effective friction coefficient, so the wheel acts as a capstan: when it is
+locked it holds most of the load, and only a small fraction reaches the cam
+(\cref{eq:cam-tension}). The groove accepts ropes from 7 to 11~mm. The
+wheel is driven by the GM25-370 gear motor through a gear pair.
+
+% TODO: wheel diameter, groove geometry, surface (smooth vs. textured),
+%       gear pair and ratio; why one wheel instead of two.
+
+\subsection{Pressure Idler}
+\label{subsec:pressure-idler}
+
+A free idler pulley below the drive wheel is pushed against the rope by a
+compression spring on a pivoting fork arm. It keeps the rope in contact
+with the drive wheel when the rope is slack and adapts to the rope
+diameter. The force on the idler is $F = F_{\mathrm{spring}}\,a/b$, where
+$a$ and $b$ are the distances from the arm pivot to the spring and to the
+idler. A mechanical stop limits its travel, so in a fall the rope cannot
+lose its wrap around the wheel.
+
+% TODO: dimensions (arm 40 mm, pulley 16 mm), spring data and measured
+%       force; the wrap angle gained is not counted in the calculations.
+
+\subsection{Self-Locking Cam}
+\label{subsec:cam-design}
+
+After the wheel, the rope passes between the cam and a fixed wall. The cam
+face is a logarithmic spiral with a constant contact angle
+$\beta = 13^\circ$, below the self-locking limit $\arctan\mu$, so the
+friction of the rope itself closes the cam for any rope diameter
+(\cref{subsubsec:cam-log-spiral}). A servo (Parallax Standard) positions the
+cam through a linkage; a mechanical stop takes the fall load so that the
+servo gears are not back-driven.
+
+% TODO: cam dimensions (r0), rotation range (~67 deg), linkage, stop,
+%       manual release lever (requirement in Section 3).
+
+\subsection{Ratchet and Pawl: the Fail-Safe Lock}
+\label{subsec:ratchet-pawl}
+
+A ratchet wheel with saw-tooth teeth (radial locking face and a ramp) is
+fixed to the drive wheel. A spring presses the pawl into the teeth, so the
+wheel can always turn in the take-up direction but is blocked in the
+pay-out direction. A micro servo (DF9GMS) only lifts the pawl through a
+light rod; it never carries the load. The pawl pivot lies on the tangent
+through the contact point, so the pawl works in pure compression.
+
+Because the friction on the loaded radial face is far larger than the servo
+force, the pawl cannot be lifted under load: the wheel must first be
+unloaded by taking in a few degrees of rope with the motor. This sequence
+is part of the control logic (\cref{sec:control-design}). The pawl answers
+RQ4: the lock does not depend on power or software.
+
+% TODO: number of teeth (16-24), backlash = pitch x radius, materials
+%       (steel teeth and pawl), tooth/pawl strength checks.
+
+\subsection{Shaft, Hub and Load Path}
+\label{subsec:load-path}
+
+The drive torque goes from the gear to the shaft through a D-flat and
+grub screws in metal inserts. The pawl locks the wheel directly, so the
+fall load does not pass through the shaft, the grub screw or the printed
+hub. Shaft collars fix the parts axially.
+
+% TODO: shaft diameters, bearings vs. bushings, load path figure.
+
+\subsection{Anchoring and Tension Measurement}
+\label{subsec:anchoring}
+
+The device is tied to a ground anchor through a spring that absorbs part
+of the fall energy. An S-type load cell in series between the anchor and
+the device measures the total force reaching the device, read by an HX711
+amplifier. The 45--60$^\circ$ working orientation found in the first
+prototype tests is fixed by this anchoring.
+
+% TODO: load-cell capacity (depends on the peak fall force, not yet
+%       computed), eye bolts / rod ends so the cell is only loaded axially.
+
+\section{Actuator Sizing}
 \label{sec:actuator-sizing}
 
 This section sizes the two actuators of the device: the \textbf{wheel
@@ -262,9 +329,7 @@ friction dominates, i.e.
 \end{equation}
 The limit angle is $\arctan 0.3 = 16.7^\circ$, so $\beta = 13^\circ$
 leaves a margin; a smaller $\beta$ would clamp harder and demand more
-servo torque. The current CAD geometry has $\beta \approx 59^\circ$
-($\tan\beta = 1.66$), which does \emph{not} self-lock, so the cam must
-be redesigned.
+servo torque.
 
 \subsubsection{Cam profile: logarithmic spiral}
 \label{subsubsec:cam-log-spiral}
@@ -400,4 +465,105 @@ verified:
         assumptions that must be validated experimentally.
     \item The GM25-370 motor data must be confirmed against the seller's
         datasheet.
+    \item The cam stroke $\varphi_{\mathrm{cam}} = 20^\circ$ is too small:
+        the logarithmic spiral needs about $67^\circ$ to cover all rope
+        diameters (\cref{subsubsec:cam-log-spiral}). The servo torque and
+        travel of \cref{tab:servo-torque} must be recalculated.
 \end{itemize}
+
+\section{Electrical and Electronic Design}
+\label{sec:electronics-design}
+
+\subsection{Components}
+\label{subsec:components}
+
+\begin{itemize}
+    \item \textbf{Controller:} ESP32-WROOM-32D development board.
+    \item \textbf{Drive:} GM25-370 gear motor (400~rpm) with a two-channel
+        hall encoder, driven by a TB6612FNG H-bridge.
+    \item \textbf{Actuators:} Parallax Standard servo (cam) and DF9GMS
+        micro servo (pawl), both positional.
+    \item \textbf{Sensors:} motor encoder, S-type load cell with HX711
+        amplifier, battery voltage divider.
+    \item \textbf{Power:} 12~V, 1.2~Ah VRLA battery and an adjustable buck
+        converter (DFR0379) set to 5~V for the ESP32 and the servos.
+\end{itemize}
+
+% TODO: short justification of each choice (why this MCU, why the
+%       TB6612FNG over the L298N, ...); full pin table in an appendix.
+
+\subsection{Power Distribution and Protection}
+\label{subsec:power}
+
+The battery feeds the motor driver directly and the 5~V rail through the
+buck converter. A main fuse and a switch sit next to the battery, with
+further fuses on the motor and converter branches; bulk capacitors at the
+servos and the motor driver absorb current peaks so that the
+microcontroller does not reset. The motor driver is held in standby by a
+pull-down resistor until the firmware starts, so the motor cannot move
+during a reset.
+
+% TODO: wiring diagram; final fuse and capacitor values (proposal in
+%       docs/hardware/bench_wiring.md section 7); battery left on the ground
+%       with a long cable (meeting 24/11).
+
+\subsection{Sensing}
+\label{subsec:sensing}
+
+\begin{itemize}
+    \item \textbf{Rope movement:} the encoder is on the motor shaft, before
+        the gearbox, decoded $\times 4$ with interrupts; one output-shaft
+        revolution gives 923 counts (measured).
+    \item \textbf{Rope tension:} load cell and HX711 at 80 samples per
+        second, to capture the force peak of a fall.
+    \item \textbf{Battery:} a 47~k$\Omega$/10~k$\Omega$ divider on an ADC
+        input; the voltage is converted to an estimated state of charge.
+\end{itemize}
+
+% TODO: resolution of rope length per count, sampling rates, calibration.
+
+\section{Control Logic and Software Architecture}
+\label{sec:control-design}
+
+\subsection{Safety Principles}
+\label{subsec:safety-principles}
+
+\begin{itemize}
+    \item The device must be safe without the firmware: the pawl is
+        engaged by its spring and the cam self-locks.
+    \item The pawl is only lifted after the wheel has been unloaded.
+    \item Any detected fault stops the motor and returns the actuators to
+        the locked state.
+\end{itemize}
+
+\subsection{Operating Modes}
+\label{subsec:modes}
+
+The control logic is a state machine. The first firmware version
+implements the modes IDLE (everything locked), CLIMB (pawl lifted, cam
+open, rope paid out by the motor when the climber pulls), LOWER (cam
+controlled on the rope tension), FALL (everything locked) and FAULT.
+
+% TODO: state diagram with transitions; target behaviour for lead climbing
+%       and lowering with the pawl unloading sequence (docs/FIRMWARE_LOGIC.md);
+%       fall detection from rope speed and tension (RQ1); resuming after a
+%       fall (RQ2).
+
+\subsection{Cam Tension Control}
+\label{subsec:cam-pid}
+
+While lowering, the cam opening is controlled by a PID loop on the measured
+rope tension: high tension opens the cam a little, low tension closes it.
+The output is limited to a fraction of the cam travel.
+
+% TODO: control loop diagram, gains, anti-windup, tuning procedure.
+
+\subsection{Firmware Architecture}
+\label{subsec:firmware-architecture}
+
+The firmware is split in three layers: a hardware-independent logic layer
+that decides (state machine, PID), an application layer that acts on the
+hardware (servos, motor, encoder, battery), and a console that talks to
+the user. The logic layer is plain C++ and can be tested on a PC.
+
+% TODO: layer diagram; details go to the Implementation chapter.

@@ -28,10 +28,12 @@ constexpr uint8_t MOTOR_STBY = 23;  // STBY, high = enabled. Add a 10 k pull-dow
 constexpr uint8_t ENC_A = 18;
 constexpr uint8_t ENC_B = 19;
 
+// --- Battery voltage divider (47 k from battery +, 10 k to GND) -----------
+constexpr uint8_t BATTERY_ADC = 35; // ADC1_CH7, input-only (silkscreen may read "25")
+
 // --- Planned, not used yet ------------------------------------------------
 constexpr uint8_t HX711_DOUT  = 16; // load cell amplifier data
 constexpr uint8_t HX711_SCK   = 17; // load cell amplifier clock
-constexpr uint8_t BATTERY_ADC = 35; // ADC1_CH7, divider 47k/10k (silkscreen may read "25")
 
 // Free for later: 4, 13, 21 (SDA), 22 (SCL), 34, 36, 39.
 

@@ -15,6 +15,19 @@ uint16_t lerpUs(uint16_t at0, uint16_t at1, float f) {
   return static_cast<uint16_t>(at0 + (float(at1) - float(at0)) * f + 0.5f);
 }
 
+// config.h table -> Battery's own point type (same values).
+SocPoint socTable[cfg::BATT_SOC_LEN];
+const SocPoint* makeSocTable() {
+  for (uint8_t i = 0; i < cfg::BATT_SOC_LEN; ++i) {
+    socTable[i] = {cfg::BATT_SOC_TABLE[i].volts, cfg::BATT_SOC_TABLE[i].percent};
+  }
+  return socTable;
+}
+
+const BatteryParams kBatteryParams = {cfg::BATT_R_TOP_OHM, cfg::BATT_R_BOTTOM_OHM,
+                                      cfg::BATT_CAL_GAIN, cfg::BATT_FILTER_TAU_S,
+                                      cfg::BATT_PRESENT_MIN_V};
+
 }  // namespace
 
 // Servo limits = the two configured positions: the program can never send
@@ -29,7 +42,8 @@ Hardware::Hardware()
            hi(cfg::CAM_US_CLOSED, cfg::CAM_US_OPEN)),
       motor_(pins::MOTOR_PWM, pins::MOTOR_IN1, pins::MOTOR_IN2, pins::MOTOR_STBY,
              cfg::LEDC_CH_MOTOR, cfg::MOTOR_PWM_HZ, cfg::MOTOR_PWM_BITS),
-      encoder_(pins::ENC_A, pins::ENC_B) {}
+      encoder_(pins::ENC_A, pins::ENC_B),
+      battery_(kBatteryParams, makeSocTable(), cfg::BATT_SOC_LEN) {}
 
 void Hardware::begin() {
   motor_.begin();  // standby, coasting
@@ -37,6 +51,17 @@ void Hardware::begin() {
   encoder_.begin();
   pawl_.attach(cfg::PAWL_US_ENGAGED);
   cam_.attach(cfg::CAM_US_CLOSED);
+  pinMode(pins::BATTERY_ADC, INPUT);  // input-only pin, no pull-up
+  analogSetPinAttenuation(pins::BATTERY_ADC, ADC_11db);  // ~0.15-3.1 V
+  updateBattery(0.0f);
+}
+
+void Hardware::updateBattery(float dtS) {
+  uint32_t mv = 0;
+  for (uint8_t i = 0; i < cfg::BATT_ADC_SAMPLES; ++i) {
+    mv += analogReadMilliVolts(pins::BATTERY_ADC);  // uses the eFuse calibration
+  }
+  battery_.update(mv / 1000.0f / cfg::BATT_ADC_SAMPLES, dtS);
 }
 
 void Hardware::apply(const logic::Outputs& out) {

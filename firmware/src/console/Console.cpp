@@ -226,6 +226,16 @@ void Console::drawPanel(const logic::Inputs& in) {
     snprintf(buf, sizeof(buf), " Motor  off (free / coasting)");
   }
   screen_.line(row++, buf);
+  const Battery& bat = hw_.battery();
+  if (bat.present()) {
+    snprintf(buf, sizeof(buf),
+             " Battery %5.2f V  ~%3.0f %%   (estimate from resting voltage: reads low while the motor runs)",
+             bat.volts(), bat.percent());
+  } else {
+    snprintf(buf, sizeof(buf), " Battery  no reading (%.2f V): USB only, or divider on GPIO 35 not connected",
+             bat.volts());
+  }
+  screen_.line(row++, buf);
   screen_.line(row++, "");
 
   // Encoder.

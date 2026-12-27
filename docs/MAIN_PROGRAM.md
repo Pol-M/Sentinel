@@ -322,7 +322,10 @@ Console (src/console) ── keys ─────┴── commands / tuning    
   lowering happens. The agreed design (`docs/FIRMWARE_LOGIC.md` §4.6) lifts
   the pawl during LOWER after un-loading it; that will be a later version.
 - Tension is simulated; no fall *detection* yet (the fall is a key).
-- No buttons, LEDs, battery monitor, watchdog or data logging to memory.
+- No buttons, LEDs, watchdog or data logging to memory.
+- The battery line on the panel (voltage, estimated %) is display only:
+  nothing is blocked at low battery yet. It needs the divider on GPIO 35
+  (`docs/hardware/bench_wiring.md` §6); without it the panel says "no reading".
 - Servo positions are placeholders until measured.
 
 ## 12. Troubleshooting
