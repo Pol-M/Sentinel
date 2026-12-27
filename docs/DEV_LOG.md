@@ -1217,3 +1217,19 @@ the motor test is next on the bench.
   ×2): 46 pages, no errors, no undefined references or citations.
 - First commit under the new rule includes the 2026-12-24 firmware work
   (`bench_system`, battery monitor) and the thesis restructuring.
+
+---
+
+## 2026-12-27 — Hardware connection tables in the root README
+
+**Summary:**
+- Owner asked for a pinout section in the general README to know at any
+  time how to connect the hardware. New `README.md` section "Hardware
+  connections (pinout)": summary by GPIO, and per-part tables for the
+  TB6612FNG, the motor encoder, both servos, the battery divider, the
+  HX711 (planned) and the power distribution with fuses. Source of truth
+  stays `firmware/include/pins.h`; `docs/hardware/pinout.md` now asks to
+  keep the README tables in sync too.
+- Firmware quick start in the README updated (main program and
+  `bench_system` instead of the old `bench_servo_cam`).
+- Documentation only: no firmware or overview change.

@@ -2,7 +2,8 @@
 
 Board: **ESP32-WROOM-32D DevKit, 38 pins, USB-C** (photo:
 `firmware/figures/20261203_211207.jpg`). The firmware source of truth is
-`firmware/include/pins.h`; keep this table in sync with it.
+`firmware/include/pins.h`; keep this table, and the connection tables in
+the root `README.md`, in sync with it.
 
 ## Board header (as printed on the silkscreen)
 
