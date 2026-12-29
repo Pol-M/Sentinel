@@ -650,7 +650,7 @@ going forward.
 
 ---
 
-## 2026-10-12 � English CAD design-decisions note
+## 2026-10-12 � English CAD design-decisions note
 
 **Summary:**
 - Added `CAD/Design_decisions_made_en.md`: English rewrite of
@@ -670,7 +670,7 @@ supervisor use without altering the Catalan working notes.
 
 ---
 
-## 2026-10-12 � Compacted English CAD design-decisions note
+## 2026-10-12 � Compacted English CAD design-decisions note
 
 **Summary:**
 - Rewrote `CAD/Design_decisions_made_en.md` as a short agenda-style
@@ -1233,3 +1233,23 @@ the motor test is next on the bench.
 - Firmware quick start in the README updated (main program and
   `bench_system` instead of the old `bench_servo_cam`).
 - Documentation only: no firmware or overview change.
+
+---
+
+## 2026-12-29 — Battery reading calibrated on hardware
+
+**Summary:**
+- The board ran `bench_system` with the 47 k / 10 k divider fitted on
+  GPIO 35. Uncalibrated reading: 13.41 V (≈ 100 %, table clamps above
+  12.7 V); multimeter: **12.39 V**. Calibration sent over serial
+  (`12.39 v`) gave gain **0.9233**; the reading then converged to
+  ≈ 12.4 V ≈ 74 % (resting-voltage table). `config.h`:
+  `BATT_CAL_GAIN = 0.9233f` [MEASURED]. No brown-out seen, battery stable
+  13.34–13.48 V (uncalibrated) at idle.
+- The uncalibrated error (≈ 8 %) is larger than typical ADC error: worth
+  checking the resistor values with the multimeter at some point.
+- All six envs build.
+
+**Follow-ups:**
+- Upload the new build so the gain survives a reset.
+- Run the stress test and note the battery sag.

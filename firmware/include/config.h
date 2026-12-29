@@ -67,7 +67,7 @@ constexpr float BATT_R_TOP_OHM    = 47000.0f;  // battery + -> pin [DECIDED, ove
 constexpr float BATT_R_BOTTOM_OHM = 10000.0f;  // pin -> GND
 // Correction so the reading matches a multimeter (resistor tolerance, ADC
 // error). Measure with bench_system: type the multimeter value + v.
-constexpr float BATT_CAL_GAIN     = 1.0f;      // [to calibrate]
+constexpr float BATT_CAL_GAIN     = 0.9233f;   // [MEASURED 2026-12-29: multimeter 12.39 V vs 13.41 V read]
 constexpr float BATT_FILTER_TAU_S = 1.0f;      // smoothing of the shown voltage
 constexpr float BATT_PRESENT_MIN_V = 6.0f;     // below: "no battery" (USB only)
 constexpr uint8_t BATT_ADC_SAMPLES = 16;       // averaged per reading
